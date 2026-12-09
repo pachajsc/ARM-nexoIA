@@ -21,11 +21,25 @@ Esquema en `crm_nexoia.sql`. Tablas en `public`:
   respuestas jsonb, estado ('Nuevo','Contactado','En negociación','Ganado','Perdido'), puntaje 0-100,
   temperatura ('caliente','tibio','frio'), resumen, proximo_paso, ultimo_mensaje, ultima_interaccion,
   notas, avisado_caliente.
+  v2: seguimiento_at, valor numeric(12,2), moneda ('ARS' por defecto; la app ofrece ARS/USD), motivo_perdida,
+  cerrado_at (lo completa el trigger `contactos_antes` al pasar a Ganado/Perdido), asignado_a (uuid de
+  auth.users, tiene que ser miembro del negocio), origen, etiquetas text[].
+- `mensajes` (v2): historial de la conversación (negocio_id, telefono, contacto_id, autor 'cliente'|'bot'|'equipo',
+  texto, created_at). El trigger `contactos_historial` agrega cada `ultimo_mensaje` nuevo que guarda n8n;
+  `mensajes_vincular` completa contacto_id si n8n inserta directo.
+- `actividades` (v2): timeline del contacto (tipo: creado, estado, temperatura, nota, seguimiento, asignado,
+  valor, llamada, comentario; detalle jsonb; user_id null = bot). Los triggers registran solos los cambios.
 - `push_tokens`: suscripciones push por usuario.
+- RPC `miembros_de(p_negocio)`: user_id, email y rol del equipo (para "Asignado a").
+- Migraciones incrementales en `supabase/migraciones/` (002_crm_v2.sql). `crm_nexoia.sql` tiene el esquema completo.
 
 Seguridad (RLS):
 - El acceso se controla con `private.es_miembro(negocio_id)` (función security definer en esquema `private`, no expuesto).
-- Desde la app, el usuario solo puede hacer UPDATE de `estado` y `notas` en `contactos` (grant por columna).
+- Desde la app, el usuario solo puede hacer UPDATE de estas columnas de `contactos` (grant por columna):
+  estado, notas, seguimiento_at, valor, moneda, motivo_perdida, asignado_a, origen, etiquetas.
+  Cualquier otra da permission denied. La lista está en `COLUMNAS_EDITABLES` (lib/types.ts).
+- `mensajes` y `actividades`: lectura para miembros. La app solo inserta actividades `llamada` y `comentario`
+  con user_id = auth.uid(); el resto lo escriben los triggers. Las dos tablas están en Realtime.
 - n8n y `/api/push/notify` escriben con la secret key (`sb_secret_...`), que salta RLS.
 
 Negocio demo: `11111111-1111-1111-1111-111111111111` ("Estética Bella (demo)").
@@ -46,8 +60,15 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 - Nunca usar la secret key en código de cliente ni con prefijo NEXT_PUBLIC_.
 - Cambios de esquema: agregarlos también a `crm_nexoia.sql`.
 
+## App (panel)
+- `/` abre directo el panel del negocio (uno solo → ese; varios → cookie `negocio` o el primero por nombre).
+- Vistas Tablero (kanban con @dnd-kit, long press en touch) y Grilla, con `?vista=` + localStorage.
+- Lógica de filtros, KPIs y orden en `lib/contactos.ts` (funciones puras). Fechas en hora de Argentina (`lib/format.ts`).
+
 ## Pendientes
-1. Probar el flujo completo: WhatsApp → n8n → Supabase → panel.
+1. Probar el flujo completo: WhatsApp → n8n → Supabase → panel (incluye Conversación y Actividad).
 2. Deploy en Vercel e instalar la PWA en el celular.
 3. En n8n, reemplazar el aviso por Gmail (`avisar_dueno`) por un POST a `/api/push/notify`.
 4. Pantalla de administración para que NexoIA cree negocios y usuarios sin SQL.
+5. Registrar las respuestas del bot en `mensajes` desde n8n (autor 'bot').
+6. Recordatorio push de seguimientos (`seguimiento_at`).

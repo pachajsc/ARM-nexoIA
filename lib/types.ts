@@ -3,15 +3,17 @@ export type Estado = (typeof ESTADOS)[number];
 export type Temperatura = 'caliente' | 'tibio' | 'frio';
 export const TEMP_LABEL: Record<Temperatura, string> = { caliente: '🔥 Caliente', tibio: 'Tibio', frio: 'Frío' };
 
+export const MONEDAS = ['ARS', 'USD'] as const;
+export type Moneda = (typeof MONEDAS)[number];
+
+export const MOTIVOS_PERDIDA = ['Precio', 'No respondió', 'Eligió a otro', 'No era el momento', 'Otro'] as const;
+
+export type Vista = 'tablero' | 'grilla';
+
 export interface Negocio {
   id: string;
   nombre: string;
   rubro: string | null;
-}
-
-export interface NegocioResumen extends Negocio {
-  contactos: number;
-  calientes: number;
 }
 
 export interface Contacto {
@@ -31,6 +33,70 @@ export interface Contacto {
   ultimo_mensaje: string | null;
   ultima_interaccion: string | null;
   notas: string | null;
+  avisado_caliente: boolean;
+  // v2
+  seguimiento_at: string | null;
+  valor: number | null;
+  moneda: string;
+  motivo_perdida: string | null;
+  cerrado_at: string | null;
+  asignado_a: string | null;
+  origen: string | null;
+  etiquetas: string[];
   created_at: string;
   updated_at: string;
+}
+
+/** Únicas columnas de contactos que la app puede actualizar (grant por columna en Supabase). */
+export const COLUMNAS_EDITABLES = [
+  'estado',
+  'notas',
+  'seguimiento_at',
+  'valor',
+  'moneda',
+  'motivo_perdida',
+  'asignado_a',
+  'origen',
+  'etiquetas',
+] as const;
+export type ColumnaEditable = (typeof COLUMNAS_EDITABLES)[number];
+export type CambiosContacto = Partial<Pick<Contacto, ColumnaEditable>>;
+
+export type AutorMensaje = 'cliente' | 'bot' | 'equipo';
+
+export interface Mensaje {
+  id: number;
+  negocio_id: string;
+  telefono: string;
+  contacto_id: number | null;
+  autor: AutorMensaje;
+  texto: string;
+  created_at: string;
+}
+
+export type TipoActividad =
+  | 'creado'
+  | 'estado'
+  | 'temperatura'
+  | 'nota'
+  | 'seguimiento'
+  | 'asignado'
+  | 'valor'
+  | 'llamada'
+  | 'comentario';
+
+export interface Actividad {
+  id: number;
+  negocio_id: string;
+  contacto_id: number;
+  tipo: TipoActividad;
+  detalle: Record<string, unknown>;
+  user_id: string | null; // null = bot / sistema
+  created_at: string;
+}
+
+export interface Miembro {
+  user_id: string;
+  email: string;
+  rol: string;
 }

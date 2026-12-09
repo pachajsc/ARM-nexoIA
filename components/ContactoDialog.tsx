@@ -1,97 +1,106 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { fecha } from '@/lib/format';
-import { ESTADOS, type Contacto, type Estado } from '@/lib/types';
+import { useEffect, useId, useRef, useState } from 'react';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { TEMP_LABEL, type CambiosContacto, type Contacto, type Miembro } from '@/lib/types';
+import FichaActividad from './FichaActividad';
+import FichaConversacion from './FichaConversacion';
+import FichaDatos from './FichaDatos';
+import type { Avisar } from './Toast';
+
+const PESTANAS = [
+  { id: 'datos', texto: 'Datos' },
+  { id: 'conversacion', texto: 'Conversación' },
+  { id: 'actividad', texto: 'Actividad' },
+] as const;
+type Pestana = (typeof PESTANAS)[number]['id'];
 
 interface Props {
   contacto: Contacto;
+  supabase: SupabaseClient;
+  userId: string;
+  miembros: Miembro[];
+  emailDe: Map<string, string>;
+  avisar: Avisar;
   onClose: () => void;
-  onGuardar: (estado: Estado, notas: string) => Promise<void>;
+  onGuardar: (cambios: CambiosContacto) => Promise<boolean>;
 }
 
-export default function ContactoDialog({ contacto: c, onClose, onGuardar }: Props) {
+export default function ContactoDialog({ contacto: c, supabase, userId, miembros, emailDe, avisar, onClose, onGuardar }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
-  const [estado, setEstado] = useState<Estado>(c.estado ?? 'Nuevo');
-  const [notas, setNotas] = useState(c.notas ?? '');
-  const [guardando, setGuardando] = useState(false);
+  const [pestana, setPestana] = useState<Pestana>('datos');
+  const base = useId();
 
   useEffect(() => {
     ref.current?.showModal();
   }, []);
 
-  const tel = (c.telefono ?? '').replace(/\D/g, '');
-  const respuestas = c.respuestas && typeof c.respuestas === 'object' ? Object.entries(c.respuestas) : [];
+  // Tabs accesibles: flechas izquierda/derecha, Home y End.
+  function onKeyDownTabs(e: React.KeyboardEvent) {
+    const i = PESTANAS.findIndex((p) => p.id === pestana);
+    let j = i;
+    if (e.key === 'ArrowRight') j = (i + 1) % PESTANAS.length;
+    else if (e.key === 'ArrowLeft') j = (i - 1 + PESTANAS.length) % PESTANAS.length;
+    else if (e.key === 'Home') j = 0;
+    else if (e.key === 'End') j = PESTANAS.length - 1;
+    else return;
+    e.preventDefault();
+    setPestana(PESTANAS[j].id);
+    document.getElementById(`${base}-tab-${PESTANAS[j].id}`)?.focus();
+  }
 
   return (
-    <dialog ref={ref} onClose={onClose} onCancel={onClose}>
-      <h2>{c.nombre || 'Sin nombre'}</h2>
-      <dl>
-        <dt>WhatsApp</dt>
-        <dd>
-          {tel ? (
-            <a className="wa" href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">
-              💬 {c.telefono}
-            </a>
-          ) : (
-            '—'
-          )}
-        </dd>
-        <dt>Email</dt>
-        <dd>{c.email || '—'}</dd>
-        <dt>Interés</dt>
-        <dd>{c.interes || '—'}</dd>
-        <dt>Puntaje</dt>
-        <dd>
-          {c.puntaje ?? '—'} / 100 {c.temperatura ? `(${c.temperatura})` : ''}
-        </dd>
-        <dt>Resumen IA</dt>
-        <dd>{c.resumen || '—'}</dd>
-        <dt>Próximo paso</dt>
-        <dd>{c.proximo_paso || '—'}</dd>
-        <dt>Respuestas</dt>
-        <dd>
-          {respuestas.length
-            ? respuestas.map(([k, v]) => (
-                <div key={k}>
-                  • {k}: {String(v)}
-                </div>
-              ))
-            : '—'}
-        </dd>
-        <dt>Último msj</dt>
-        <dd>{c.ultimo_mensaje || '—'}</dd>
-        <dt>Actividad</dt>
-        <dd>{fecha(c.ultima_interaccion)}</dd>
-      </dl>
-
-      <label>
-        Estado
-        <select value={estado} onChange={(e) => setEstado(e.target.value as Estado)}>
-          {ESTADOS.map((e) => (
-            <option key={e}>{e}</option>
-          ))}
-        </select>
-      </label>
-      <label>
-        Notas internas
-        <textarea value={notas} onChange={(e) => setNotas(e.target.value)} />
-      </label>
-
-      <div className="actions">
-        <button
-          disabled={guardando}
-          onClick={async () => {
-            setGuardando(true);
-            await onGuardar(estado, notas);
-            setGuardando(false);
-          }}
-        >
-          {guardando ? 'Guardando…' : 'Guardar'}
+    <dialog ref={ref} className="ficha" onClose={onClose} aria-labelledby={`${base}-titulo`}>
+      <header className="ficha-head">
+        <div>
+          <h2 id={`${base}-titulo`}>{c.nombre || 'Sin nombre'}</h2>
+          <small>
+            {c.estado}
+            {c.temperatura ? ` · ${TEMP_LABEL[c.temperatura]}` : ''}
+            {c.puntaje != null ? ` · ${c.puntaje} pts` : ''}
+          </small>
+        </div>
+        <button type="button" className="cerrar" aria-label="Cerrar ficha" onClick={() => ref.current?.close()}>
+          ×
         </button>
-        <button className="sec" onClick={() => ref.current?.close()}>
-          Cerrar
-        </button>
+      </header>
+
+      <div className="tabs" role="tablist" aria-label="Secciones de la ficha" onKeyDown={onKeyDownTabs}>
+        {PESTANAS.map((p) => (
+          <button
+            key={p.id}
+            id={`${base}-tab-${p.id}`}
+            type="button"
+            role="tab"
+            aria-selected={pestana === p.id}
+            aria-controls={`${base}-panel-${p.id}`}
+            tabIndex={pestana === p.id ? 0 : -1}
+            onClick={() => setPestana(p.id)}
+          >
+            {p.texto}
+          </button>
+        ))}
+      </div>
+
+      {/* Los tres paneles quedan montados: así Conversación y Actividad siguen en vivo. */}
+      <div role="tabpanel" id={`${base}-panel-datos`} aria-labelledby={`${base}-tab-datos`} hidden={pestana !== 'datos'}>
+        <FichaDatos contacto={c} miembros={miembros} onGuardar={onGuardar} />
+      </div>
+      <div
+        role="tabpanel"
+        id={`${base}-panel-conversacion`}
+        aria-labelledby={`${base}-tab-conversacion`}
+        hidden={pestana !== 'conversacion'}
+      >
+        <FichaConversacion contacto={c} supabase={supabase} visible={pestana === 'conversacion'} />
+      </div>
+      <div
+        role="tabpanel"
+        id={`${base}-panel-actividad`}
+        aria-labelledby={`${base}-tab-actividad`}
+        hidden={pestana !== 'actividad'}
+      >
+        <FichaActividad contacto={c} supabase={supabase} userId={userId} emailDe={emailDe} avisar={avisar} />
       </div>
     </dialog>
   );

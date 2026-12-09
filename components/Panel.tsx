@@ -1,28 +1,113 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
-import { ESTADOS, TEMP_LABEL, type Contacto, type Estado, type Negocio } from '@/lib/types';
+import {
+  FILTROS_INICIALES,
+  calcularKpis,
+  filtrarContactos,
+  normalizarContacto,
+  soloEditables,
+  type Filtros,
+} from '@/lib/contactos';
+import type { CambiosContacto, Contacto, Estado, Miembro, Negocio, Vista } from '@/lib/types';
 import ContactoDialog from './ContactoDialog';
+import DialogoMotivo from './DialogoMotivo';
+import DialogoValor from './DialogoValor';
+import FiltrosContactos from './FiltrosContactos';
+import GrillaContactos from './GrillaContactos';
+import KpisPanel from './KpisPanel';
 import PushToggle from './PushToggle';
 import SalirButton from './SalirButton';
+import SelectorNegocio from './SelectorNegocio';
+import Tablero from './Tablero';
+import Toast, { useToasts } from './Toast';
+import VistaSwitch from './VistaSwitch';
 
 interface Props {
   negocio: Negocio;
+  negocios: Negocio[];
   contactosIniciales: Contacto[];
   email: string;
+  userId: string;
+  vistaInicial: Vista | null;
+  /** Hora del render en el servidor: la primera pintada del cliente usa la misma. */
+  ahoraInicial: number;
 }
 
-export default function Panel({ negocio, contactosIniciales, email }: Props) {
+type Cierre = { contacto: Contacto; estado: 'Ganado' | 'Perdido' };
+
+const CLAVE_VISTA = 'nexoia-crm:vista';
+
+function urlConVista(vista: Vista) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('vista', vista);
+  return url.toString();
+}
+
+export default function Panel({ negocio, negocios, contactosIniciales, email, userId, vistaInicial, ahoraInicial }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [contactos, setContactos] = useState<Contacto[]>(contactosIniciales);
-  const [busqueda, setBusqueda] = useState('');
-  const [temp, setTemp] = useState('');
-  const [abierto, setAbierto] = useState<Contacto | null>(null);
+  const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES);
+  const [vista, setVista] = useState<Vista>(vistaInicial ?? 'tablero');
+  const [abiertoId, setAbiertoId] = useState<number | null>(null);
+  const [cierre, setCierre] = useState<Cierre | null>(null);
   const [recientes, setRecientes] = useState<Set<number>>(new Set());
+  const [miembros, setMiembros] = useState<Miembro[]>([]);
+  const [ahora, setAhora] = useState(ahoraInicial);
+  const { toasts, avisar, cerrar } = useToasts();
+
+  const contactosRef = useRef(contactos);
+  contactosRef.current = contactos;
 
   useEffect(() => setContactos(contactosIniciales), [contactosIniciales]);
+
+  // Reloj del panel: actualiza vencidos y "hace X" cada minuto.
+  useEffect(() => {
+    setAhora(Date.now());
+    const t = setInterval(() => setAhora(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Último negocio usado: lo lee el servidor para abrirlo directo la próxima vez.
+  useEffect(() => {
+    document.cookie = `negocio=${negocio.id}; path=/; max-age=31536000; samesite=lax`;
+  }, [negocio.id]);
+
+  // Vista: el link (?vista=) manda; si no viene, la última elegida en este dispositivo.
+  useEffect(() => {
+    let v = vistaInicial;
+    if (!v) {
+      try {
+        const guardada = localStorage.getItem(CLAVE_VISTA);
+        if (guardada === 'tablero' || guardada === 'grilla') v = guardada;
+      } catch {
+        // localStorage puede no estar disponible (modo privado, permisos)
+      }
+    }
+    if (v) {
+      setVista(v);
+      window.history.replaceState(null, '', urlConVista(v));
+    }
+  }, [vistaInicial]);
+
+  function cambiarVista(v: Vista) {
+    setVista(v);
+    try {
+      localStorage.setItem(CLAVE_VISTA, v);
+    } catch {
+      // sin localStorage igual queda en el link
+    }
+    window.history.replaceState(null, '', urlConVista(v));
+  }
+
+  // Equipo del negocio, para "Asignado a" y para mostrar nombres.
+  useEffect(() => {
+    supabase.rpc('miembros_de', { p_negocio: negocio.id }).then(({ data, error }) => {
+      if (!error && data) setMiembros(data as Miembro[]);
+    });
+  }, [supabase, negocio.id]);
+  const emailDe = useMemo(() => new Map(miembros.map((m) => [m.user_id, m.email])), [miembros]);
 
   // Realtime: cualquier alta o cambio que haga el bot aparece al instante.
   useEffect(() => {
@@ -37,19 +122,18 @@ export default function Panel({ negocio, contactosIniciales, email }: Props) {
             setContactos((prev) => prev.filter((c) => c.id !== id));
             return;
           }
-          const nuevo = payload.new as Contacto;
-          setContactos((prev) => {
-            const resto = prev.filter((c) => c.id !== nuevo.id);
-            return [nuevo, ...resto];
-          });
-          setRecientes((prev) => new Set(prev).add(nuevo.id));
-          setTimeout(() => {
-            setRecientes((prev) => {
-              const s = new Set(prev);
-              s.delete(nuevo.id);
-              return s;
-            });
-          }, 6000);
+          const nuevo = normalizarContacto(payload.new as Contacto);
+          setContactos((prev) => [nuevo, ...prev.filter((c) => c.id !== nuevo.id)]);
+          if (payload.eventType === 'INSERT') {
+            setRecientes((prev) => new Set(prev).add(nuevo.id));
+            setTimeout(() => {
+              setRecientes((prev) => {
+                const s = new Set(prev);
+                s.delete(nuevo.id);
+                return s;
+              });
+            }, 6000);
+          }
         },
       )
       .subscribe();
@@ -58,44 +142,68 @@ export default function Panel({ negocio, contactosIniciales, email }: Props) {
     };
   }, [supabase, negocio.id]);
 
-  const filtrados = useMemo(() => {
-    const q = busqueda.trim().toLowerCase();
-    return contactos.filter(
-      (c) =>
-        (!temp || c.temperatura === temp) &&
-        (!q || [c.nombre, c.telefono, c.interes, c.email].join(' ').toLowerCase().includes(q)),
-    );
-  }, [contactos, busqueda, temp]);
+  /** Update optimista, solo con columnas permitidas. Si Supabase falla, se revierte. */
+  const actualizar = useCallback(
+    async (id: number, cambios: CambiosContacto, ok?: string) => {
+      const limpio = soloEditables(cambios);
+      const claves = Object.keys(limpio) as (keyof CambiosContacto)[];
+      if (claves.length === 0) {
+        if (ok) avisar('No hay cambios para guardar.');
+        return true;
+      }
+      const anterior = contactosRef.current.find((c) => c.id === id);
+      setContactos((prev) => prev.map((c) => (c.id === id ? { ...c, ...limpio } : c)));
 
-  const kpis = useMemo(() => {
-    const calientes = contactos.filter((c) => c.temperatura === 'caliente').length;
-    const ganados = contactos.filter((c) => c.estado === 'Ganado').length;
-    const conPuntaje = contactos.filter((c) => c.puntaje != null);
-    const promedio = conPuntaje.length
-      ? Math.round(conPuntaje.reduce((a, c) => a + (c.puntaje ?? 0), 0) / conPuntaje.length)
-      : 0;
-    return { total: contactos.length, calientes, ganados, promedio };
-  }, [contactos]);
+      const { error } = await supabase.from('contactos').update(limpio).eq('id', id);
+      if (error) {
+        if (anterior) {
+          const revertir = Object.fromEntries(claves.map((k) => [k, anterior[k]]));
+          setContactos((prev) => prev.map((c) => (c.id === id ? { ...c, ...revertir } : c)));
+        }
+        avisar(`No se pudo guardar: ${error.message}`, 'error');
+        return false;
+      }
+      if (ok) avisar(ok);
+      return true;
+    },
+    [supabase, avisar],
+  );
 
-  async function guardar(id: number, estado: Estado, notas: string) {
-    const anterior = contactos;
-    setContactos((prev) => prev.map((c) => (c.id === id ? { ...c, estado, notas } : c)));
-    const { error } = await supabase.from('contactos').update({ estado, notas }).eq('id', id);
-    if (error) {
-      setContactos(anterior);
-      alert('No se pudo guardar. Probá de nuevo.');
-      return false;
-    }
-    return true;
-  }
+  /** Cambio de estado desde el tablero, el menú "Mover a…" o la grilla. */
+  const pedirEstado = useCallback(
+    (c: Contacto, estado: Estado) => {
+      if (c.estado === estado) return;
+      if (estado === 'Perdido' || estado === 'Ganado') {
+        setCierre({ contacto: c, estado });
+        return;
+      }
+      void actualizar(c.id, { estado }, `${c.nombre || 'Contacto'} → ${estado}`);
+    },
+    [actualizar],
+  );
+
+  const base = useMemo(
+    () => filtrarContactos(contactos, filtros, userId, ahora),
+    [contactos, filtros, userId, ahora],
+  );
+  const kpis = useMemo(() => calcularKpis(base, ahora), [base, ahora]);
+  const paraGrilla = useMemo(
+    () => (filtros.estado ? base.filter((c) => c.estado === filtros.estado) : base),
+    [base, filtros.estado],
+  );
+
+  const abierto = abiertoId == null ? null : contactos.find((c) => c.id === abiertoId) ?? null;
+  const abrir = useCallback((c: Contacto) => setAbiertoId(c.id), []);
+  const nombreCierre = cierre?.contacto.nombre || 'el contacto';
 
   return (
     <div className="app">
       <header className="topbar">
-        <div>
-          <Link href="/" className="volver">← Prospectos</Link>
-          <h1>{negocio.nombre}</h1>
-          <small>Contactos captados por el chatbot · NexoIA</small>
+        <div className="topbar-titulo">
+          <small className="logo">
+            Nexo<span className="grad">IA</span> CRM
+          </small>
+          <SelectorNegocio negocios={negocios} actual={negocio} vista={vista} />
         </div>
         <div className="topbar-actions">
           <PushToggle />
@@ -103,72 +211,86 @@ export default function Panel({ negocio, contactosIniciales, email }: Props) {
         </div>
       </header>
 
-      <section className="kpis">
-        <div className="kpi"><b>{kpis.total}</b><span>Contactos</span></div>
-        <div className="kpi"><b>{kpis.calientes}</b><span>Calientes 🔥</span></div>
-        <div className="kpi"><b>{kpis.promedio}</b><span>Puntaje promedio</span></div>
-        <div className="kpi"><b>{kpis.ganados}</b><span>Ganados</span></div>
-      </section>
+      <KpisPanel kpis={kpis} />
 
-      <div className="filtros">
-        <input
-          placeholder="Buscar por nombre, teléfono o interés…"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-        />
-        <select value={temp} onChange={(e) => setTemp(e.target.value)} aria-label="Temperatura">
-          <option value="">Todas</option>
-          <option value="caliente">Calientes</option>
-          <option value="tibio">Tibios</option>
-          <option value="frio">Fríos</option>
-        </select>
+      <div className="barra-vista">
+        <VistaSwitch vista={vista} onChange={cambiarVista} />
       </div>
 
-      <main className="board">
-        {ESTADOS.map((estado) => {
-          const lista = filtrados
-            .filter((c) => (c.estado ?? 'Nuevo') === estado)
-            .sort((a, b) => (b.puntaje ?? 0) - (a.puntaje ?? 0));
-          return (
-            <section key={estado} className="col">
-              <h2>
-                {estado}
-                <span>{lista.length}</span>
-              </h2>
-              {lista.length === 0 && <p className="empty">Sin contactos</p>}
-              {lista.map((c) => (
-                <button
-                  key={c.id}
-                  className={`card${recientes.has(c.id) ? ' nuevo' : ''}`}
-                  onClick={() => setAbierto(c)}
-                >
-                  <div className="card-top">
-                    <span className="name">{c.nombre || 'Sin nombre'}</span>
-                    <span className={`pill ${c.temperatura ?? ''}`}>
-                      {c.temperatura ? TEMP_LABEL[c.temperatura] : 'Sin calificar'}
-                    </span>
-                  </div>
-                  {c.interes && <div className="meta">{c.interes}</div>}
-                  {c.resumen && <div className="res">{c.resumen}</div>}
-                  <div className="score">
-                    <i style={{ width: `${Math.min(100, c.puntaje ?? 0)}%` }} />
-                  </div>
-                </button>
-              ))}
-            </section>
-          );
-        })}
-      </main>
+      <FiltrosContactos
+        filtros={filtros}
+        onChange={setFiltros}
+        miembros={miembros}
+        userId={userId}
+        conEstado={vista === 'grilla'}
+      />
+
+      {vista === 'tablero' ? (
+        <Tablero
+          contactos={base}
+          ahora={ahora}
+          recientes={recientes}
+          emailDe={emailDe}
+          onAbrir={abrir}
+          onMover={pedirEstado}
+        />
+      ) : (
+        <GrillaContactos
+          contactos={paraGrilla}
+          ahora={ahora}
+          emailDe={emailDe}
+          onAbrir={abrir}
+          onCambiarEstado={pedirEstado}
+        />
+      )}
 
       {abierto && (
         <ContactoDialog
-          contacto={contactos.find((c) => c.id === abierto.id) ?? abierto}
-          onClose={() => setAbierto(null)}
-          onGuardar={async (estado, notas) => {
-            if (await guardar(abierto.id, estado, notas)) setAbierto(null);
+          key={abierto.id}
+          contacto={abierto}
+          supabase={supabase}
+          userId={userId}
+          miembros={miembros}
+          emailDe={emailDe}
+          avisar={avisar}
+          onClose={() => setAbiertoId(null)}
+          onGuardar={(cambios) => actualizar(abierto.id, cambios, 'Cambios guardados')}
+        />
+      )}
+
+      {cierre?.estado === 'Perdido' && (
+        <DialogoMotivo
+          nombre={nombreCierre}
+          onCancelar={() => setCierre(null)}
+          onConfirmar={(motivo) => {
+            const { contacto } = cierre;
+            setCierre(null);
+            void actualizar(
+              contacto.id,
+              { estado: 'Perdido', motivo_perdida: motivo },
+              `${contacto.nombre || 'Contacto'} → Perdido`,
+            );
           }}
         />
       )}
+      {cierre?.estado === 'Ganado' && (
+        <DialogoValor
+          nombre={nombreCierre}
+          monedaInicial={cierre.contacto.moneda}
+          onCancelar={() => setCierre(null)}
+          onConfirmar={(valor, moneda) => {
+            const { contacto } = cierre;
+            setCierre(null);
+            void actualizar(
+              contacto.id,
+              valor == null ? { estado: 'Ganado' } : { estado: 'Ganado', valor, moneda },
+              `${contacto.nombre || 'Contacto'} → Ganado 🎉`,
+            );
+          }}
+        />
+      )}
+
+      <Toast toasts={toasts} onCerrar={cerrar} />
     </div>
   );
 }

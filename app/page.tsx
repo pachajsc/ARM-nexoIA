@@ -1,12 +1,17 @@
+import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
-import Grilla from '@/components/Grilla';
+import { normalizarContacto } from '@/lib/contactos';
 import Panel from '@/components/Panel';
-import type { Contacto } from '@/lib/types';
+import type { Contacto, Negocio } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ negocio?: string }> }) {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ negocio?: string; vista?: string }>;
+}) {
   const supabase = await createClient();
   const {
     data: { user },
@@ -14,15 +19,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
   if (!user) redirect('/login');
 
   // RLS devuelve solo los negocios donde el usuario es miembro.
-  const { data: negocios, error } = await supabase
-    .from('negocios')
-    .select('id, nombre, rubro, total:contactos(count), calientes:contactos(count)')
-    .eq('calientes.temperatura', 'caliente')
-    .order('nombre');
-
+  const { data, error } = await supabase.from('negocios').select('id, nombre, rubro').order('nombre');
   if (error) throw new Error(`No se pudieron cargar los negocios: ${error.message}`);
+  const negocios = (data ?? []) as Negocio[];
 
-  if (!negocios || negocios.length === 0) {
+  if (negocios.length === 0) {
     return (
       <main className="vacio">
         <h1>Todavía no tenés un negocio asignado</h1>
@@ -31,38 +32,30 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ n
     );
   }
 
-  const { negocio: negocioParam } = await searchParams;
-  const negocio = negocios.find((n) => n.id === negocioParam);
+  // Negocio a mostrar: el del link, si no el último que usó (cookie) y si no el primero por nombre.
+  const { negocio: param, vista } = await searchParams;
+  const ultimo = (await cookies()).get('negocio')?.value;
+  const negocio =
+    negocios.find((n) => n.id === param) ?? negocios.find((n) => n.id === ultimo) ?? negocios[0];
 
-  // Sin negocio elegido se muestra la grilla de prospectos.
-  if (!negocio) {
-    return (
-      <Grilla
-        email={user.email ?? ''}
-        negocios={negocios.map((n) => ({
-          id: n.id,
-          nombre: n.nombre,
-          rubro: n.rubro,
-          contactos: n.total[0]?.count ?? 0,
-          calientes: n.calientes[0]?.count ?? 0,
-        }))}
-      />
-    );
-  }
-
-  const { data: contactos } = await supabase
+  const { data: contactos, error: errorContactos } = await supabase
     .from('contactos')
     .select('*')
     .eq('negocio_id', negocio.id)
     .order('updated_at', { ascending: false })
     .limit(500);
+  if (errorContactos) throw new Error(`No se pudieron cargar los contactos: ${errorContactos.message}`);
 
   return (
     <Panel
       key={negocio.id}
-      negocio={{ id: negocio.id, nombre: negocio.nombre, rubro: negocio.rubro }}
-      contactosIniciales={(contactos ?? []) as Contacto[]}
+      negocio={negocio}
+      negocios={negocios}
+      contactosIniciales={((contactos ?? []) as Contacto[]).map(normalizarContacto)}
       email={user.email ?? ''}
+      userId={user.id}
+      vistaInicial={vista === 'tablero' || vista === 'grilla' ? vista : null}
+      ahoraInicial={Date.now()}
     />
   );
 }

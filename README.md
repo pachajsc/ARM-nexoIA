@@ -10,7 +10,10 @@ WhatsApp → n8n (IA califica) → Supabase (contactos) → este panel (realtime
 
 ## 1. Supabase
 
-1. Creá el proyecto y corré `crm_nexoia.sql` en **SQL Editor**.
+1. Creá el proyecto y corré `crm_nexoia.sql` en **SQL Editor** (ya incluye todo lo de la v2).
+   Si tu base es anterior a la v2, corré además `supabase/migraciones/002_crm_v2.sql`
+   (agrega seguimiento, valor, asignado, etiquetas, historial de mensajes y actividad). Los dos scripts se
+   pueden correr más de una vez.
 2. **Authentication → Users → Add user**: creá tu usuario (email + contraseña).
 3. Vinculalo al negocio demo:
    ```sql
@@ -62,24 +65,64 @@ En el flujo **CRM-WhatsApp-NexoIA**, reemplazá la herramienta `avisar_dueno` (G
 La API busca el contacto, avisa a todos los miembros del negocio y marca `avisado_caliente`, así no se repite.
 Con `"forzar": true` en el body se reenvía igual.
 
+## El panel
+
+`/` abre directo el panel del negocio: si el usuario tiene uno solo, ese; si tiene varios, el último que usó
+(cookie `negocio`) o el primero por nombre. Con varios negocios aparece un selector en la barra de arriba.
+
+Arriba están los KPIs (contactos, calientes, seguimientos para hoy, ganado este mes, conversión), el switch de
+vista y los filtros (búsqueda, temperatura, asignado, seguimiento). KPIs y filtros son los mismos en las dos vistas.
+
+- **Tablero:** una columna por estado. Las tarjetas se arrastran entre columnas (en el celular, mantené
+  apretado ~¼ s; con teclado, espacio + flechas). También se pueden mover con el botón **⋯ → Mover a…**.
+  Al pasar a *Perdido* se pide el motivo (obligatorio) y al pasar a *Ganado*, el valor (opcional).
+- **Grilla:** tabla ordenable con estado editable en línea, filtro por estado y "Cargar más" cada 50 filas.
+  En el celular cada fila se ve como tarjeta.
+
+La vista elegida queda en el link (`?vista=tablero|grilla`) y en el dispositivo.
+
+La **ficha** de un contacto tiene tres pestañas: *Datos* (estado, seguimiento, valor, asignado, origen,
+etiquetas y notas), *Conversación* (mensajes del cliente, en vivo) y *Actividad* (historial de cambios que
+registran los triggers, más llamadas y comentarios que carga el equipo).
+
 ## Estructura
 
 ```
 app/
-  page.tsx                 Panel (server): negocios del usuario + contactos
-  login/page.tsx           Login con email y contraseña
-  api/push/notify/route.ts Envío de push (lo llama n8n)
+  page.tsx                   Server: elige el negocio y carga sus contactos
+  login/page.tsx             Login con email y contraseña
+  api/push/notify/route.ts   Envío de push (lo llama n8n)
 components/
-  Grilla.tsx               Grilla de prospectos (negocios) con buscador: vista inicial
-  Panel.tsx                Panel de un negocio: tablero por estado, KPIs, filtros, realtime
-  ContactoDialog.tsx       Ficha: respuestas, resumen IA, estado y notas
-  PushToggle.tsx           Activar/desactivar avisos
-lib/supabase/              Clientes browser, server y admin
-middleware.ts              Sesión y redirección a /login
-public/sw.js               Service worker (push + instalación)
+  Panel.tsx                  Panel del negocio: estado, realtime, vista, cambios de estado
+  SelectorNegocio.tsx        Nombre del negocio o selector si hay varios
+  KpisPanel.tsx              KPIs
+  VistaSwitch.tsx            Control segmentado Tablero | Grilla
+  FiltrosContactos.tsx       Búsqueda y filtros
+  Tablero.tsx                Kanban con arrastrar y soltar (@dnd-kit)
+  TableroColumna.tsx         Columna de un estado
+  TarjetaContacto.tsx        Tarjeta arrastrable
+  MenuMoverA.tsx             Menú "⋯ Mover a…" (alternativa al arrastre)
+  GrillaContactos.tsx        Tabla ordenable y paginada
+  DialogoMotivo.tsx          Motivo de pérdida (obligatorio)
+  DialogoValor.tsx           Valor al ganar (opcional)
+  ContactoDialog.tsx         Ficha con pestañas
+  FichaDatos.tsx             Pestaña Datos (edición)
+  FichaConversacion.tsx      Pestaña Conversación (realtime)
+  FichaActividad.tsx         Pestaña Actividad (realtime + registrar llamada/comentario)
+  Toast.tsx                  Avisos no bloqueantes
+  PushToggle.tsx             Activar/desactivar avisos
+lib/
+  contactos.ts               Filtros, KPIs, orden y textos (funciones puras)
+  format.ts                  Fechas (hora de Argentina) y montos
+  types.ts                   Tipos y constantes
+  supabase/                  Clientes browser, server y admin
+supabase/migraciones/        Migraciones incrementales (002_crm_v2.sql)
+middleware.ts                Sesión y redirección a /login
+public/sw.js                 Service worker (push + instalación)
 ```
 
 ## Multi-cliente
 
 Cada cliente de NexoIA es una fila en `negocios`. Sus usuarios van en `miembros` y RLS hace que cada uno vea
-solo lo suyo. La pantalla inicial lista los negocios del usuario; al entrar en uno se ve su panel.
+solo lo suyo. Desde la app solo se pueden editar las columnas `estado`, `notas`, `seguimiento_at`, `valor`,
+`moneda`, `motivo_perdida`, `asignado_a`, `origen` y `etiquetas` de `contactos` (grant por columna).
