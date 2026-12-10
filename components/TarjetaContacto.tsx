@@ -4,7 +4,7 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { estadoSeguimiento, iniciales } from '@/lib/contactos';
 import { fechaCorta } from '@/lib/format';
-import { TEMP_LABEL, type Contacto, type Estado } from '@/lib/types';
+import { SEGUIMIENTO_LABEL, TEMP_LABEL, type Contacto, type Estado } from '@/lib/types';
 import MenuMoverA from './MenuMoverA';
 
 interface Props {
@@ -68,8 +68,13 @@ export function TarjetaVista({
         <span className="score" aria-label={`Puntaje ${c.puntaje ?? 0} de 100`}>
           <i style={{ width: `${Math.min(100, c.puntaje ?? 0)}%` }} />
         </span>
-        {(seg || c.etiquetas.length > 0 || c.asignado_a) && (
+        {(seg || c.seguimiento || c.etiquetas.length > 0 || c.asignado_a) && (
           <span className="card-pie">
+            {c.seguimiento && (
+              <span className={`chip auto ${c.seguimiento}`} title="Seguimiento automático">
+                {SEGUIMIENTO_LABEL[c.seguimiento]}
+              </span>
+            )}
             {seg && (
               <span className={`chip seg ${seg}`} title="Seguimiento">
                 ⏰ {seg === 'vencido' ? 'Vencido · ' : ''}

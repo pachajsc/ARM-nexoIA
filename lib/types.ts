@@ -10,6 +10,15 @@ export const MOTIVOS_PERDIDA = ['Precio', 'No respondió', 'Eligió a otro', 'No
 
 export type Vista = 'tablero' | 'grilla';
 
+/** Estado del seguimiento automático que maneja n8n (columna `seguimiento`). */
+export type Seguimiento = 'enviado' | 'respondio' | 'pendiente' | 'reaparecio';
+export const SEGUIMIENTO_LABEL: Record<Seguimiento, string> = {
+  enviado: 'Seguimiento enviado',
+  respondio: 'Respondió',
+  pendiente: 'Pendiente',
+  reaparecio: 'Reapareció',
+};
+
 export interface Negocio {
   id: string;
   nombre: string;
@@ -43,6 +52,9 @@ export interface Contacto {
   asignado_a: string | null;
   origen: string | null;
   etiquetas: string[];
+  // Registro automático y seguimiento (los escriben las funciones que llama n8n)
+  mensajes: number;
+  seguimiento: Seguimiento | null;
   created_at: string;
   updated_at: string;
 }

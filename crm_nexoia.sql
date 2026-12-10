@@ -376,3 +376,90 @@ on conflict (id) do nothing;
 -- Después de crear tu usuario en Authentication → Users, vinculalo al demo:
 -- insert into public.miembros (negocio_id, user_id)
 -- values ('11111111-1111-1111-1111-111111111111', '<TU_USER_ID>');
+
+-- =====================================================================
+-- NexoIA · Registro automático, seguimiento y borrado de contactos
+-- YA ESTÁ APLICADO en el proyecto Supabase "NexoIA" (10/12/2026).
+-- Este archivo es para que el repo quede sincronizado: agregalo al final de crm_nexoia.sql.
+-- =====================================================================
+
+alter table public.contactos add column if not exists mensajes int not null default 0;
+alter table public.contactos
+  add column if not exists seguimiento text check (seguimiento in ('enviado','respondio','pendiente','reaparecio')),
+  add column if not exists seguimiento_at timestamptz;
+
+-- Lo llama n8n con CADA mensaje entrante, antes de la IA.
+-- Crea el contacto si no existe; si existe, actualiza último mensaje, fecha, contador y estado del seguimiento.
+drop function if exists public.registrar_mensaje(uuid, text, text, text, text);
+create or replace function public.registrar_mensaje(
+  p_negocio uuid, p_telefono text, p_nombre_perfil text, p_mensaje text, p_canal text default 'WhatsApp'
+) returns jsonb
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_prev text;
+  v_row public.contactos;
+begin
+  select seguimiento into v_prev from public.contactos where negocio_id = p_negocio and telefono = p_telefono;
+
+  insert into public.contactos (negocio_id, telefono, canal, nombre, ultimo_mensaje, ultima_interaccion, mensajes)
+  values (p_negocio, p_telefono, p_canal, nullif(p_nombre_perfil, ''), p_mensaje, now(), 1)
+  on conflict (negocio_id, telefono) do update set
+    ultimo_mensaje = excluded.ultimo_mensaje,
+    ultima_interaccion = now(),
+    mensajes = public.contactos.mensajes + 1,
+    nombre = coalesce(public.contactos.nombre, excluded.nombre),
+    seguimiento = case
+      when public.contactos.seguimiento = 'pendiente' then 'reaparecio'
+      when public.contactos.seguimiento = 'enviado' then 'respondio'
+      else public.contactos.seguimiento end,
+    seguimiento_at = case
+      when public.contactos.seguimiento in ('pendiente','enviado') then now()
+      else public.contactos.seguimiento_at end
+  returning * into v_row;
+
+  return jsonb_build_object('id', v_row.id, 'reaparecio', v_prev = 'pendiente',
+                            'nombre', v_row.nombre, 'interes', v_row.interes, 'resumen', v_row.resumen);
+end $$;
+
+-- A quién mandarle seguimiento (lo usa el flujo "Seguimiento-NexoIA" cada hora).
+create or replace function public.contactos_para_seguimiento(p_negocio uuid)
+returns table (id bigint, telefono text, nombre text, interes text)
+language sql security definer set search_path = '' as $$
+  select c.id, c.telefono, c.nombre, c.interes
+  from public.contactos c
+  where c.negocio_id = p_negocio
+    and c.estado = 'Nuevo'
+    and c.seguimiento is null
+    and c.ultima_interaccion between now() - interval '22 hours' and now() - interval '3 hours'
+    and extract(hour from now() at time zone 'America/Argentina/Buenos_Aires') between 9 and 19
+  order by c.ultima_interaccion
+  limit 50;
+$$;
+
+-- Pasa a "pendiente" a quien no respondió en 24 horas.
+create or replace function public.marcar_pendientes(p_negocio uuid)
+returns int
+language sql security definer set search_path = '' as $$
+  with u as (
+    update public.contactos c
+    set seguimiento = 'pendiente', seguimiento_at = now()
+    where c.negocio_id = p_negocio
+      and c.estado = 'Nuevo'
+      and (c.seguimiento is null or c.seguimiento in ('enviado'))
+      and c.ultima_interaccion < now() - interval '24 hours'
+    returning 1
+  ) select count(*)::int from u;
+$$;
+
+revoke all on function public.registrar_mensaje(uuid, text, text, text, text) from public, anon, authenticated;
+revoke all on function public.contactos_para_seguimiento(uuid) from public, anon, authenticated;
+revoke all on function public.marcar_pendientes(uuid) from public, anon, authenticated;
+grant execute on function public.registrar_mensaje(uuid, text, text, text, text) to service_role;
+grant execute on function public.contactos_para_seguimiento(uuid) to service_role;
+grant execute on function public.marcar_pendientes(uuid) to service_role;
+
+-- El dueño del negocio puede eliminar contactos desde el CRM.
+grant delete on public.contactos to authenticated;
+drop policy if exists "borrar contactos de mi negocio" on public.contactos;
+create policy "borrar contactos de mi negocio" on public.contactos
+  for delete to authenticated using (private.es_miembro(negocio_id));

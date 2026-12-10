@@ -55,6 +55,8 @@ export default function FiltrosContactos({ filtros: f, onChange, miembros, userI
         <option value="vencidos">Vencidos</option>
         <option value="hoy">Para hoy</option>
         <option value="semana">Próximos 7 días</option>
+        <option value="pendientes">Pendientes</option>
+        <option value="reaparecieron">Reaparecieron</option>
       </select>
       {conEstado && (
         <select

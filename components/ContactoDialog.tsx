@@ -24,12 +24,32 @@ interface Props {
   avisar: Avisar;
   onClose: () => void;
   onGuardar: (cambios: CambiosContacto) => Promise<boolean>;
+  onEliminar: () => Promise<boolean>;
 }
 
-export default function ContactoDialog({ contacto: c, supabase, userId, miembros, emailDe, avisar, onClose, onGuardar }: Props) {
+export default function ContactoDialog({
+  contacto: c,
+  supabase,
+  userId,
+  miembros,
+  emailDe,
+  avisar,
+  onClose,
+  onGuardar,
+  onEliminar,
+}: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [pestana, setPestana] = useState<Pestana>('datos');
   const base = useId();
+  const [eliminando, setEliminando] = useState(false);
+
+  async function eliminar() {
+    if (!window.confirm(`¿Eliminar a ${c.nombre || 'este contacto'}? No se puede deshacer`)) return;
+    setEliminando(true);
+    const ok = await onEliminar();
+    // Si salió bien, Panel ya cerró la ficha (se desmonta); si falló, se puede reintentar.
+    if (!ok) setEliminando(false);
+  }
 
   useEffect(() => {
     ref.current?.showModal();
@@ -85,6 +105,11 @@ export default function ContactoDialog({ contacto: c, supabase, userId, miembros
       {/* Los tres paneles quedan montados: así Conversación y Actividad siguen en vivo. */}
       <div role="tabpanel" id={`${base}-panel-datos`} aria-labelledby={`${base}-tab-datos`} hidden={pestana !== 'datos'}>
         <FichaDatos contacto={c} miembros={miembros} onGuardar={onGuardar} />
+        <div className="ficha-peligro">
+          <button type="button" className="peligro" disabled={eliminando} onClick={eliminar}>
+            {eliminando ? 'Eliminando…' : 'Eliminar contacto'}
+          </button>
+        </div>
       </div>
       <div
         role="tabpanel"

@@ -23,6 +23,8 @@ export function normalizarContacto(c: Contacto): Contacto {
     etiquetas: Array.isArray(c.etiquetas) ? c.etiquetas : [],
     valor: c.valor == null ? null : Number(c.valor),
     moneda: c.moneda || 'ARS',
+    mensajes: c.mensajes ?? 0,
+    seguimiento: c.seguimiento ?? null,
   };
 }
 
@@ -49,7 +51,7 @@ export function estadoSeguimiento(iso: string | null, ahora: number): EstadoSegu
 
 // ---------- Filtros ----------
 
-export type FiltroSeguimiento = '' | 'vencidos' | 'hoy' | 'semana';
+export type FiltroSeguimiento = '' | 'vencidos' | 'hoy' | 'semana' | 'pendientes' | 'reaparecieron';
 
 export interface Filtros {
   busqueda: string;
@@ -69,6 +71,8 @@ export function hayFiltros(f: Filtros) {
 
 function pasaSeguimiento(c: Contacto, filtro: FiltroSeguimiento, ahora: number) {
   if (!filtro) return true;
+  if (filtro === 'pendientes') return c.seguimiento === 'pendiente';
+  if (filtro === 'reaparecieron') return c.seguimiento === 'reaparecio';
   if (!c.seguimiento_at) return false;
   const t = new Date(c.seguimiento_at).getTime();
   if (filtro === 'vencidos') return t < ahora;

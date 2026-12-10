@@ -24,6 +24,9 @@ Esquema en `crm_nexoia.sql`. Tablas en `public`:
   v2: seguimiento_at, valor numeric(12,2), moneda ('ARS' por defecto; la app ofrece ARS/USD), motivo_perdida,
   cerrado_at (lo completa el trigger `contactos_antes` al pasar a Ganado/Perdido), asignado_a (uuid de
   auth.users, tiene que ser miembro del negocio), origen, etiquetas text[].
+  Seguimiento automático (`supabase_seguimiento.sql`, al final de `crm_nexoia.sql`): mensajes int (contador),
+  seguimiento ('enviado','respondio','pendiente','reaparecio' o null). Ojo: las funciones de abajo también
+  escriben `seguimiento_at` (= fecha del último cambio de seguimiento), la misma columna que la app usa para agendar.
 - `mensajes` (v2): historial de la conversación (negocio_id, telefono, contacto_id, autor 'cliente'|'bot'|'equipo',
   texto, created_at). El trigger `contactos_historial` agrega cada `ultimo_mensaje` nuevo que guarda n8n;
   `mensajes_vincular` completa contacto_id si n8n inserta directo.
@@ -31,6 +34,9 @@ Esquema en `crm_nexoia.sql`. Tablas en `public`:
   valor, llamada, comentario; detalle jsonb; user_id null = bot). Los triggers registran solos los cambios.
 - `push_tokens`: suscripciones push por usuario.
 - RPC `miembros_de(p_negocio)`: user_id, email y rol del equipo (para "Asignado a").
+- RPC solo para service_role (n8n): `registrar_mensaje` (cada mensaje entrante, antes de la IA: crea/actualiza el
+  contacto, suma `mensajes`, pendiente→reaparecio, enviado→respondio), `contactos_para_seguimiento` (flujo
+  "Seguimiento-NexoIA" cada hora) y `marcar_pendientes` (sin respuesta en 24 h → pendiente).
 - Migraciones incrementales en `supabase/migraciones/` (002_crm_v2.sql). `crm_nexoia.sql` tiene el esquema completo.
 
 Seguridad (RLS):
@@ -38,6 +44,7 @@ Seguridad (RLS):
 - Desde la app, el usuario solo puede hacer UPDATE de estas columnas de `contactos` (grant por columna):
   estado, notas, seguimiento_at, valor, moneda, motivo_perdida, asignado_a, origen, etiquetas.
   Cualquier otra da permission denied. La lista está en `COLUMNAS_EDITABLES` (lib/types.ts).
+- DELETE de `contactos` permitido a miembros (policy "borrar contactos de mi negocio"): botón "Eliminar contacto" en la ficha.
 - `mensajes` y `actividades`: lectura para miembros. La app solo inserta actividades `llamada` y `comentario`
   con user_id = auth.uid(); el resto lo escriben los triggers. Las dos tablas están en Realtime.
 - n8n y `/api/push/notify` escriben con la secret key (`sb_secret_...`), que salta RLS.
@@ -63,6 +70,10 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 ## App (panel)
 - `/` abre directo el panel del negocio (uno solo → ese; varios → cookie `negocio` o el primero por nombre).
 - Vistas Tablero (kanban con @dnd-kit, long press en touch) y Grilla, con `?vista=` + localStorage.
+- Tarjeta: etiqueta de `seguimiento` (Pendiente gris, Reapareció verde destacada) y "Sin calificar" si no hay temperatura.
+  Ficha: "Mensajes: N", estado y fecha del último seguimiento automático, y "Eliminar contacto" (confirm).
+  Filtro de seguimiento con "Pendientes" y "Reaparecieron".
+- Realtime: los DELETE se escuchan sin filtro (Supabase no filtra DELETE) y se descartan por id.
 - Lógica de filtros, KPIs y orden en `lib/contactos.ts` (funciones puras). Fechas en hora de Argentina (`lib/format.ts`).
 
 ## Pendientes

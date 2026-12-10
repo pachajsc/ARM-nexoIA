@@ -117,11 +117,7 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
         'postgres_changes',
         { event: '*', schema: 'public', table: 'contactos', filter: `negocio_id=eq.${negocio.id}` },
         (payload) => {
-          if (payload.eventType === 'DELETE') {
-            const id = (payload.old as Partial<Contacto>).id;
-            setContactos((prev) => prev.filter((c) => c.id !== id));
-            return;
-          }
+          if (payload.eventType === 'DELETE') return; // lo maneja el listener de abajo
           const nuevo = normalizarContacto(payload.new as Contacto);
           setContactos((prev) => [nuevo, ...prev.filter((c) => c.id !== nuevo.id)]);
           if (payload.eventType === 'INSERT') {
@@ -136,6 +132,14 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
           }
         },
       )
+      // Supabase Realtime no aplica filtros a los DELETE (y con replica identity default
+      // `old` trae solo el id), así que se escuchan sin filtro y se descarta por id.
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'contactos' }, (payload) => {
+        const id = (payload.old as Partial<Contacto>).id;
+        if (id == null) return;
+        setContactos((prev) => (prev.some((c) => c.id === id) ? prev.filter((c) => c.id !== id) : prev));
+        setAbiertoId((abierto) => (abierto === id ? null : abierto));
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(canal);
@@ -164,6 +168,22 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
         return false;
       }
       if (ok) avisar(ok);
+      return true;
+    },
+    [supabase, avisar],
+  );
+
+  /** Borra el contacto (RLS: solo miembros del negocio). Si sale bien, lo saca del estado y cierra la ficha. */
+  const eliminar = useCallback(
+    async (c: Contacto) => {
+      const { data, error } = await supabase.from('contactos').delete().eq('id', c.id).select('id');
+      if (error || !data?.length) {
+        avisar(`No se pudo eliminar: ${error?.message ?? 'sin permiso o ya no existe'}`, 'error');
+        return false;
+      }
+      setContactos((prev) => prev.filter((x) => x.id !== c.id));
+      setAbiertoId(null);
+      avisar(`${c.nombre || 'Contacto'} eliminado`);
       return true;
     },
     [supabase, avisar],
@@ -255,6 +275,7 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
           avisar={avisar}
           onClose={() => setAbiertoId(null)}
           onGuardar={(cambios) => actualizar(abierto.id, cambios, 'Cambios guardados')}
+          onEliminar={() => eliminar(abierto)}
         />
       )}
 

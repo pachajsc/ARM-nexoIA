@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { aInputLocal, atajoSeguimiento, desdeInputLocal, fecha } from '@/lib/format';
-import { ESTADOS, MONEDAS, type CambiosContacto, type Contacto, type Estado, type Miembro } from '@/lib/types';
+import { ESTADOS, MONEDAS, SEGUIMIENTO_LABEL, type CambiosContacto, type Contacto, type Estado, type Miembro } from '@/lib/types';
 import { SelectorMotivo } from './DialogoMotivo';
 
 interface Props {
@@ -133,6 +133,17 @@ export default function FichaDatos({ contacto: c, miembros, onGuardar }: Props) 
               ))
             : '—'}
         </dd>
+        <dt>Mensajes</dt>
+        <dd>Mensajes: {c.mensajes}</dd>
+        {c.seguimiento && (
+          <>
+            <dt>Seguimiento automático</dt>
+            <dd>
+              {SEGUIMIENTO_LABEL[c.seguimiento]}
+              {c.seguimiento_at ? ` · último: ${fecha(c.seguimiento_at)}` : ''}
+            </dd>
+          </>
+        )}
         <dt>Canal</dt>
         <dd>
           {c.canal} · desde {fecha(c.created_at)}
