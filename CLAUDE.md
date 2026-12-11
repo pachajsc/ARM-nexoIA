@@ -33,6 +33,12 @@ Esquema en `crm_nexoia.sql`. Tablas en `public`:
 - `actividades` (v2): timeline del contacto (tipo: creado, estado, temperatura, nota, seguimiento, asignado,
   valor, llamada, comentario; detalle jsonb; user_id null = bot). Los triggers registran solos los cambios.
 - `push_tokens`: suscripciones push por usuario.
+- `prospectos` (003): negocios que NexoIA contacta en frío (importados de la planilla Prospectos_NexoIA).
+  estado 'Pendiente','Enviado','Tiene web','Respondió','Cliente','Descartado'; `tel_clave` = últimos 10 dígitos
+  del teléfono para cruzar con `contactos`; `contacto_id` = lead vinculado; `origen` (por defecto 'Google Maps').
+  `registrar_origen` (service_role, la llama el bot) vincula el prospecto y completa `contactos.origen`.
+  `prospecto_a_lead(p_prospecto)` (004, miembros) crea o vincula el lead desde el panel. Está en Realtime.
+- `origenes_link` (003): códigos como "(ig)" en el texto precargado de los links → origen del lead.
 - RPC `miembros_de(p_negocio)`: user_id, email y rol del equipo (para "Asignado a").
 - RPC solo para service_role (n8n): `registrar_mensaje` (cada mensaje entrante, antes de la IA: crea/actualiza el
   contacto, suma `mensajes`, pendiente→reaparecio, enviado→respondio), `contactos_para_seguimiento` (flujo
@@ -70,6 +76,9 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 ## App (panel)
 - `/` abre directo el panel del negocio (uno solo → ese; varios → cookie `negocio` o el primero por nombre).
 - Vistas Tablero (kanban con @dnd-kit, long press en touch) y Grilla, con `?vista=` + localStorage.
+- Tablero: arriba, sección plegable "Prospección" (Pendiente = Pendiente/Tiene web, Contactado = Enviado,
+  Respondió) si el negocio tiene prospectos; en Respondió, "Pasar a leads" o "Ver lead". Lógica en `lib/prospectos.ts`.
+- Origen: chip en la tarjeta (`OrigenChip`), columna en la grilla y filtro "Todos los orígenes".
 - Tarjeta: etiqueta de `seguimiento` (Pendiente gris, Reapareció verde destacada) y "Sin calificar" si no hay temperatura.
   Ficha: "Mensajes: N", estado y fecha del último seguimiento automático, y "Eliminar contacto" (confirm).
   Filtro de seguimiento con "Pendientes" y "Reaparecieron".
