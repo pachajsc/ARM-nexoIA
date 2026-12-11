@@ -112,3 +112,39 @@ export interface Miembro {
   email: string;
   rol: string;
 }
+
+// ---------- Prospectos (etapa previa: negocios que contactamos nosotros) ----------
+
+/** Estados guardados en `prospectos.estado` (vienen de la planilla Prospectos_NexoIA). */
+export type EstadoProspecto = 'Pendiente' | 'Enviado' | 'Tiene web' | 'Respondió' | 'Cliente' | 'Descartado';
+
+/** Columnas del tablero de prospección y el estado que guarda cada una. */
+export const ETAPAS_PROSPECTO = ['Pendiente', 'Contactado', 'Respondió'] as const;
+export type EtapaProspecto = (typeof ETAPAS_PROSPECTO)[number];
+export const ESTADO_DE_ETAPA: Record<EtapaProspecto, EstadoProspecto> = {
+  Pendiente: 'Pendiente',
+  Contactado: 'Enviado',
+  Respondió: 'Respondió',
+};
+
+export interface Prospecto {
+  id: number;
+  negocio_id: string;
+  nombre: string;
+  telefono: string | null;
+  rubro: string | null;
+  zona: string | null;
+  web: string | null;
+  estado: EstadoProspecto;
+  tanda: string | null;
+  fecha_contacto: string | null;
+  notas: string | null;
+  origen: string;
+  contacto_id: number | null;
+  respondio_at: string | null;
+  updated_at: string;
+}
+
+/** Columnas que lee el panel (la tabla tiene más). */
+export const COLUMNAS_PROSPECTO =
+  'id, negocio_id, nombre, telefono, rubro, zona, web, estado, tanda, fecha_contacto, notas, origen, contacto_id, respondio_at, updated_at';

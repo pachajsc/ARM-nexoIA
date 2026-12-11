@@ -378,9 +378,41 @@ a.wa { color: var(--ok); font-weight: 600; text-decoration: none; }
 .toast-x { background: none; color: var(--mut); padding: 2px 8px; font-size: 18px; line-height: 1; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+/* ---------- Prospección (etapa previa del tablero) ---------- */
+.prospeccion { padding: 0 0 4px; }
+.seccion-titulo { display: grid; gap: 2px; padding: 0 20px 10px; }
+.seccion-titulo small { color: var(--mut); font-size: 12px; }
+button.plegar {
+  justify-self: start; background: none; color: var(--txt); padding: 2px 0; font-size: 15px; font-weight: 700;
+}
+button.plegar:hover { opacity: .85; }
+.cuenta { font-size: 12px; color: var(--mut); font-weight: 600; margin-left: 4px; }
+.seccion-leads {
+  margin: 4px 20px 10px; font-size: 15px; font-weight: 700; letter-spacing: -.01em;
+}
+.col-prospecto { border-style: dashed; }
+.card-prospecto .card-main { cursor: grab; padding-bottom: 8px; }
+.card-acciones { display: flex; gap: 8px; align-items: center; padding: 0 12px 12px; }
+.card-acciones .tel { font-size: 12px; color: var(--mut); text-decoration: none; margin-right: auto; }
+.card-acciones .tel:hover { color: var(--acc); }
+button.mini { padding: 5px 10px; font-size: 12px; border-radius: 8px; }
+button.ver-mas { width: 100%; font-size: 13px; padding: 8px; }
+
+/* Etiqueta de origen */
+.chip.origen { color: var(--txt); box-shadow: inset 0 0 0 1px var(--line); }
+.chip.origen::before { content: '●'; font-size: 8px; color: var(--mut); }
+.chip.o-maps::before { color: #34a853; }
+.chip.o-instagram::before { color: #e1306c; }
+.chip.o-web::before { color: var(--acc2); }
+.chip.o-referido::before { color: var(--warm); }
+.chip.o-video::before { color: var(--cold); }
+.chip.o-agencia::before { color: #b48cff; }
+.chip.o-whatsapp::before { color: var(--acc); }
+
 /* ---------- Escritorio: las 5 columnas visibles ---------- */
 @media (min-width: 1100px) {
   .board { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow-x: visible; }
+  .board.board-prospectos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 /* ---------- Celular ---------- */
@@ -396,6 +428,8 @@ a.wa { color: var(--ok); font-weight: 600; text-decoration: none; }
   .filtros .filtro-busqueda { grid-column: 1 / -1; }
   .filtros select { width: 100%; }
   .board { grid-auto-columns: 85vw; padding: 0 14px 20px; scroll-padding: 0 14px; }
+  .seccion-titulo { padding: 0 14px 10px; }
+  .seccion-leads { margin: 4px 14px 10px; }
 
   dl { grid-template-columns: 1fr; }
   dt { margin-top: 6px; }

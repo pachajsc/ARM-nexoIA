@@ -11,6 +11,7 @@ import {
 } from '@/lib/contactos';
 import { dinero, fechaCorta, relativo } from '@/lib/format';
 import { ESTADOS, TEMP_LABEL, type Contacto, type Estado } from '@/lib/types';
+import OrigenChip from './OrigenChip';
 
 const POR_PAGINA = 50;
 
@@ -20,6 +21,7 @@ const COLUMNAS: { col: ColumnaOrden; texto: string }[] = [
   { col: 'temperatura', texto: 'Temperatura' },
   { col: 'puntaje', texto: 'Puntaje' },
   { col: 'interes', texto: 'Interés' },
+  { col: 'origen', texto: 'Origen' },
   { col: 'asignado', texto: 'Asignado' },
   { col: 'seguimiento', texto: 'Seguimiento' },
   { col: 'valor', texto: 'Valor' },
@@ -136,6 +138,7 @@ export default function GrillaContactos({ contactos, ahora, emailDe, onAbrir, on
                 <td data-label="Interés" className="interes">
                   {c.interes || '—'}
                 </td>
+                <td data-label="Origen">{c.origen ? <OrigenChip origen={c.origen} /> : '—'}</td>
                 <td data-label="Asignado">{c.asignado_a ? nombreCorto(emailDe.get(c.asignado_a)) : '—'}</td>
                 <td data-label="Seguimiento">
                   {seg ? <span className={`chip seg ${seg}`}>⏰ {fechaCorta(c.seguimiento_at)}</span> : '—'}

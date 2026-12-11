@@ -7,12 +7,14 @@ interface Props {
   filtros: Filtros;
   onChange: (f: Filtros) => void;
   miembros: Miembro[];
+  /** Orígenes que existen entre los contactos (Google Maps, Instagram…). */
+  origenes: string[];
   userId: string;
   /** El filtro por estado solo tiene sentido en la grilla (el tablero ya separa por estado). */
   conEstado: boolean;
 }
 
-export default function FiltrosContactos({ filtros: f, onChange, miembros, userId, conEstado }: Props) {
+export default function FiltrosContactos({ filtros: f, onChange, miembros, origenes, userId, conEstado }: Props) {
   const set = <K extends keyof Filtros>(k: K, v: Filtros[K]) => onChange({ ...f, [k]: v });
   const otros = miembros.filter((m) => m.user_id !== userId);
 
@@ -21,7 +23,7 @@ export default function FiltrosContactos({ filtros: f, onChange, miembros, userI
       <input
         type="search"
         className="filtro-busqueda"
-        placeholder="Buscar por nombre, teléfono, interés, email o etiqueta…"
+        placeholder="Buscar por nombre, teléfono, interés, origen o etiqueta…"
         aria-label="Buscar contacto"
         value={f.busqueda}
         onChange={(e) => set('busqueda', e.target.value)}
@@ -57,6 +59,15 @@ export default function FiltrosContactos({ filtros: f, onChange, miembros, userI
         <option value="semana">Próximos 7 días</option>
         <option value="pendientes">Pendientes</option>
         <option value="reaparecieron">Reaparecieron</option>
+      </select>
+      <select aria-label="Filtrar por origen" value={f.origen} onChange={(e) => set('origen', e.target.value)}>
+        <option value="">Todos los orígenes</option>
+        {origenes.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+        <option value="sin">Sin origen</option>
       </select>
       {conEstado && (
         <select

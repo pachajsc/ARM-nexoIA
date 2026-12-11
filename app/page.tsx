@@ -3,7 +3,7 @@ import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { normalizarContacto } from '@/lib/contactos';
 import Panel from '@/components/Panel';
-import type { Contacto, Negocio } from '@/lib/types';
+import { COLUMNAS_PROSPECTO, type Contacto, type Negocio, type Prospecto } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
@@ -46,12 +46,21 @@ export default async function Home({
     .limit(500);
   if (errorContactos) throw new Error(`No se pudieron cargar los contactos: ${errorContactos.message}`);
 
+  // Prospectos (etapa previa). Si la tabla no existe o falla, el panel sigue igual sin esa etapa.
+  const { data: prospectos } = await supabase
+    .from('prospectos')
+    .select(COLUMNAS_PROSPECTO)
+    .eq('negocio_id', negocio.id)
+    .order('id')
+    .limit(1000);
+
   return (
     <Panel
       key={negocio.id}
       negocio={negocio}
       negocios={negocios}
       contactosIniciales={((contactos ?? []) as Contacto[]).map(normalizarContacto)}
+      prospectosIniciales={(prospectos ?? []) as Prospecto[]}
       email={user.email ?? ''}
       userId={user.id}
       vistaInicial={vista === 'tablero' || vista === 'grilla' ? vista : null}

@@ -10,7 +10,20 @@ import {
   soloEditables,
   type Filtros,
 } from '@/lib/contactos';
-import type { CambiosContacto, Contacto, Estado, Miembro, Negocio, Vista } from '@/lib/types';
+import { cambiosPorEtapa, etapaDe, filtrarProspectos, origenCorto } from '@/lib/prospectos';
+import { hoyISO } from '@/lib/format';
+import {
+  ESTADO_DE_ETAPA,
+  type CambiosContacto,
+  type Contacto,
+  type Estado,
+  type EstadoProspecto,
+  type EtapaProspecto,
+  type Miembro,
+  type Negocio,
+  type Prospecto,
+  type Vista,
+} from '@/lib/types';
 import ContactoDialog from './ContactoDialog';
 import DialogoMotivo from './DialogoMotivo';
 import DialogoValor from './DialogoValor';
@@ -21,6 +34,7 @@ import PushToggle from './PushToggle';
 import SalirButton from './SalirButton';
 import SelectorNegocio from './SelectorNegocio';
 import Tablero from './Tablero';
+import TableroProspectos from './TableroProspectos';
 import Toast, { useToasts } from './Toast';
 import VistaSwitch from './VistaSwitch';
 
@@ -28,6 +42,8 @@ interface Props {
   negocio: Negocio;
   negocios: Negocio[];
   contactosIniciales: Contacto[];
+  /** Negocios que contactamos nosotros (etapa previa del tablero). */
+  prospectosIniciales: Prospecto[];
   email: string;
   userId: string;
   vistaInicial: Vista | null;
@@ -45,7 +61,16 @@ function urlConVista(vista: Vista) {
   return url.toString();
 }
 
-export default function Panel({ negocio, negocios, contactosIniciales, email, userId, vistaInicial, ahoraInicial }: Props) {
+export default function Panel({
+  negocio,
+  negocios,
+  contactosIniciales,
+  prospectosIniciales,
+  email,
+  userId,
+  vistaInicial,
+  ahoraInicial,
+}: Props) {
   const supabase = useMemo(() => createClient(), []);
   const [contactos, setContactos] = useState<Contacto[]>(contactosIniciales);
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES);
@@ -55,12 +80,18 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
   const [recientes, setRecientes] = useState<Set<number>>(new Set());
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [ahora, setAhora] = useState(ahoraInicial);
+  const [prospectos, setProspectos] = useState<Prospecto[]>(prospectosIniciales);
+  const [pasando, setPasando] = useState<Set<number>>(new Set());
   const { toasts, avisar, cerrar } = useToasts();
 
   const contactosRef = useRef(contactos);
   contactosRef.current = contactos;
 
   useEffect(() => setContactos(contactosIniciales), [contactosIniciales]);
+  useEffect(() => setProspectos(prospectosIniciales), [prospectosIniciales]);
+
+  const prospectosRef = useRef(prospectos);
+  prospectosRef.current = prospectos;
 
   // Reloj del panel: actualiza vencidos y "hace X" cada minuto.
   useEffect(() => {
@@ -146,6 +177,90 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
     };
   }, [supabase, negocio.id]);
 
+  // Realtime de prospectos: cuando el bot detecta que un prospecto respondió, pasa solo a "Respondió".
+  useEffect(() => {
+    const canal = supabase
+      .channel(`prospectos-${negocio.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'prospectos', filter: `negocio_id=eq.${negocio.id}` },
+        (payload) => {
+          if (payload.eventType === 'DELETE') return;
+          const nuevo = payload.new as Prospecto;
+          setProspectos((prev) =>
+            prev.some((p) => p.id === nuevo.id)
+              ? prev.map((p) => (p.id === nuevo.id ? { ...p, ...nuevo } : p))
+              : [...prev, nuevo],
+          );
+        },
+      )
+      .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'prospectos' }, (payload) => {
+        const id = (payload.old as Partial<Prospecto>).id;
+        if (id == null) return;
+        setProspectos((prev) => (prev.some((p) => p.id === id) ? prev.filter((p) => p.id !== id) : prev));
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(canal);
+    };
+  }, [supabase, negocio.id]);
+
+  /** Mueve un prospecto de columna (o lo descarta). Optimista: si Supabase falla, se revierte. */
+  const moverProspecto = useCallback(
+    async (p: Prospecto, destino: EtapaProspecto | 'Descartado') => {
+      let estado: EstadoProspecto = destino === 'Descartado' ? 'Descartado' : ESTADO_DE_ETAPA[destino];
+      if (destino === 'Pendiente' && etapaDe(p) === 'Pendiente') return;
+      if (estado === p.estado) return;
+      if (destino === 'Pendiente' && p.estado === 'Tiene web') estado = 'Tiene web';
+      const hoy = hoyISO();
+      const cambios = { ...cambiosPorEtapa(p, estado, hoy), updated_at: new Date().toISOString() };
+      const anterior = prospectosRef.current.find((x) => x.id === p.id);
+      setProspectos((prev) => prev.map((x) => (x.id === p.id ? { ...x, ...cambios } : x)));
+
+      const { error } = await supabase.from('prospectos').update(cambios).eq('id', p.id);
+      if (error) {
+        if (anterior) setProspectos((prev) => prev.map((x) => (x.id === p.id ? anterior : x)));
+        avisar(`No se pudo mover: ${error.message}`, 'error');
+        return;
+      }
+      avisar(destino === 'Descartado' ? `${p.nombre} descartado` : `${p.nombre} → ${destino}`);
+    },
+    [supabase, avisar],
+  );
+
+  /** Crea (o vincula) el lead con el origen del prospecto. */
+  const pasarALead = useCallback(
+    async (p: Prospecto) => {
+      setPasando((prev) => new Set(prev).add(p.id));
+      const { data, error } = await supabase.rpc('prospecto_a_lead', { p_prospecto: p.id });
+      setPasando((prev) => {
+        const s = new Set(prev);
+        s.delete(p.id);
+        return s;
+      });
+      if (error || data == null) {
+        avisar(`No se pudo pasar a leads: ${error?.message ?? 'sin respuesta'}`, 'error');
+        return;
+      }
+      const contactoId = Number(data);
+      setProspectos((prev) =>
+        prev.map((x) =>
+          x.id === p.id
+            ? { ...x, contacto_id: contactoId, estado: 'Respondió', respondio_at: x.respondio_at ?? new Date().toISOString() }
+            : x,
+        ),
+      );
+      // Realtime suele traerlo solo; por las dudas se lee el contacto.
+      const { data: fila } = await supabase.from('contactos').select('*').eq('id', contactoId).maybeSingle();
+      if (fila) {
+        const nuevo = normalizarContacto(fila as Contacto);
+        setContactos((prev) => [nuevo, ...prev.filter((c) => c.id !== nuevo.id)]);
+      }
+      avisar(`${p.nombre} pasó a tus leads (${origenCorto(p.origen) ?? 'sin origen'})`);
+    },
+    [supabase, avisar],
+  );
+
   /** Update optimista, solo con columnas permitidas. Si Supabase falla, se revierte. */
   const actualizar = useCallback(
     async (id: number, cambios: CambiosContacto, ok?: string) => {
@@ -206,10 +321,19 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
     () => filtrarContactos(contactos, filtros, userId, ahora),
     [contactos, filtros, userId, ahora],
   );
+  const origenes = useMemo(
+    () => [...new Set(contactos.map((c) => c.origen?.trim()).filter((o): o is string => Boolean(o)))].sort(),
+    [contactos],
+  );
   const kpis = useMemo(() => calcularKpis(base, ahora), [base, ahora]);
   const paraGrilla = useMemo(
     () => (filtros.estado ? base.filter((c) => c.estado === filtros.estado) : base),
     [base, filtros.estado],
+  );
+
+  const prospectosVisibles = useMemo(
+    () => filtrarProspectos(prospectos, filtros.busqueda),
+    [prospectos, filtros.busqueda],
   );
 
   const abierto = abiertoId == null ? null : contactos.find((c) => c.id === abiertoId) ?? null;
@@ -241,9 +365,23 @@ export default function Panel({ negocio, negocios, contactosIniciales, email, us
         filtros={filtros}
         onChange={setFiltros}
         miembros={miembros}
+        origenes={origenes}
         userId={userId}
         conEstado={vista === 'grilla'}
       />
+
+      {vista === 'tablero' && prospectos.length > 0 && (
+        <TableroProspectos
+          prospectos={prospectosVisibles}
+          ocultos={prospectos.filter((p) => etapaDe(p) === null).length}
+          pasando={pasando}
+          onMover={moverProspecto}
+          onPasarALead={pasarALead}
+          onVerLead={(id) => setAbiertoId(id)}
+        />
+      )}
+
+      {vista === 'tablero' && prospectos.length > 0 && <h2 className="seccion-leads">Leads</h2>}
 
       {vista === 'tablero' ? (
         <Tablero

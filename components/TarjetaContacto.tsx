@@ -6,6 +6,7 @@ import { estadoSeguimiento, iniciales } from '@/lib/contactos';
 import { fechaCorta } from '@/lib/format';
 import { SEGUIMIENTO_LABEL, TEMP_LABEL, type Contacto, type Estado } from '@/lib/types';
 import MenuMoverA from './MenuMoverA';
+import OrigenChip from './OrigenChip';
 
 interface Props {
   contacto: Contacto;
@@ -68,8 +69,9 @@ export function TarjetaVista({
         <span className="score" aria-label={`Puntaje ${c.puntaje ?? 0} de 100`}>
           <i style={{ width: `${Math.min(100, c.puntaje ?? 0)}%` }} />
         </span>
-        {(seg || c.seguimiento || c.etiquetas.length > 0 || c.asignado_a) && (
+        {(seg || c.seguimiento || c.origen || c.etiquetas.length > 0 || c.asignado_a) && (
           <span className="card-pie">
+            <OrigenChip origen={c.origen} />
             {c.seguimiento && (
               <span className={`chip auto ${c.seguimiento}`} title="Seguimiento automático">
                 {SEGUIMIENTO_LABEL[c.seguimiento]}

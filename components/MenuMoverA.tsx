@@ -3,14 +3,21 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ESTADOS, type Estado } from '@/lib/types';
 
-interface Props {
+interface Props<T extends string> {
   nombre: string;
-  estadoActual: Estado;
-  onElegir: (estado: Estado) => void;
+  estadoActual: T;
+  onElegir: (estado: T) => void;
+  /** Destinos posibles. Por defecto, los estados de los contactos. */
+  opciones?: readonly T[];
 }
 
-/** Alternativa al arrastre: botón "⋯" con un menú de estados (teclado y pantallas chicas). */
-export default function MenuMoverA({ nombre, estadoActual, onElegir }: Props) {
+/** Alternativa al arrastre: botón "⋯" con un menú de estados o etapas (teclado y pantallas chicas). */
+export default function MenuMoverA<T extends string = Estado>({
+  nombre,
+  estadoActual,
+  onElegir,
+  opciones = ESTADOS as unknown as readonly T[],
+}: Props<T>) {
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -73,7 +80,7 @@ export default function MenuMoverA({ nombre, estadoActual, onElegir }: Props) {
       </button>
       {abierto && (
         <ul className="menu" role="menu" id={menuId} aria-label="Mover a…">
-          {ESTADOS.filter((e) => e !== estadoActual).map((e) => (
+          {opciones.filter((e) => e !== estadoActual).map((e) => (
             <li key={e} role="none">
               <button
                 type="button"

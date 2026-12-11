@@ -26,6 +26,19 @@ export function fechaCorta(iso: string | null) {
   return `${(p.weekday ?? '').replace('.', '')} ${p.day}/${p.month} ${p.hour}:${p.minute}`;
 }
 
+/** "17/11". Acepta una fecha sola ("2026-11-17", se toma como día de Argentina) o un timestamp. */
+export function diaMes(valor: string | null) {
+  if (!valor) return '—';
+  const iso = /^\d{4}-\d{2}-\d{2}$/.test(valor) ? `${valor}T12:00:00${OFFSET}` : valor;
+  const p = Object.fromEntries(fmtCorta.formatToParts(new Date(iso)).map((x) => [x.type, x.value]));
+  return `${p.day}/${p.month}`;
+}
+
+/** "2026-11-17" de hoy, en hora de Argentina. */
+export function hoyISO(ms = Date.now()) {
+  return fmtDia.format(new Date(ms));
+}
+
 const fmtDia = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: ZONA });
 
 /** Inicio del día (hora de Argentina) que contiene a `ms`. */

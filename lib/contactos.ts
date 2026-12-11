@@ -61,12 +61,21 @@ export interface Filtros {
   seguimiento: FiltroSeguimiento;
   /** Solo lo usa la grilla */
   estado: '' | Estado;
+  /** '' = todos, 'sin' = sin origen, o el texto exacto del origen */
+  origen: string;
 }
 
-export const FILTROS_INICIALES: Filtros = { busqueda: '', temperatura: '', asignado: '', seguimiento: '', estado: '' };
+export const FILTROS_INICIALES: Filtros = {
+  busqueda: '',
+  temperatura: '',
+  asignado: '',
+  seguimiento: '',
+  estado: '',
+  origen: '',
+};
 
 export function hayFiltros(f: Filtros) {
-  return Boolean(f.busqueda.trim() || f.temperatura || f.asignado || f.seguimiento || f.estado);
+  return Boolean(f.busqueda.trim() || f.temperatura || f.asignado || f.seguimiento || f.estado || f.origen);
 }
 
 function pasaSeguimiento(c: Contacto, filtro: FiltroSeguimiento, ahora: number) {
@@ -87,6 +96,12 @@ function pasaAsignado(c: Contacto, filtro: string, userId: string) {
   return c.asignado_a === filtro;
 }
 
+function pasaOrigen(c: Contacto, filtro: string) {
+  if (!filtro) return true;
+  if (filtro === 'sin') return !c.origen?.trim();
+  return c.origen?.trim() === filtro;
+}
+
 /** Aplica los filtros compartidos. El de estado solo si `conEstado` (vista grilla). */
 export function filtrarContactos(
   contactos: Contacto[],
@@ -102,8 +117,12 @@ export function filtrarContactos(
       pasaAsignado(c, f.asignado, userId) &&
       pasaSeguimiento(c, f.seguimiento, ahora) &&
       (!conEstado || !f.estado || c.estado === f.estado) &&
+      pasaOrigen(c, f.origen) &&
       (!q ||
-        [c.nombre, c.telefono, c.interes, c.email, ...(c.etiquetas ?? [])].join(' ').toLowerCase().includes(q)),
+        [c.nombre, c.telefono, c.interes, c.email, c.origen, ...(c.etiquetas ?? [])]
+          .join(' ')
+          .toLowerCase()
+          .includes(q)),
   );
 }
 
@@ -164,6 +183,7 @@ export type ColumnaOrden =
   | 'temperatura'
   | 'puntaje'
   | 'interes'
+  | 'origen'
   | 'asignado'
   | 'seguimiento'
   | 'valor'
@@ -184,6 +204,8 @@ function claveOrden(c: Contacto, col: ColumnaOrden, emailDe: Map<string, string>
       return c.puntaje;
     case 'interes':
       return c.interes?.toLowerCase() || null;
+    case 'origen':
+      return c.origen?.toLowerCase() || null;
     case 'asignado':
       return c.asignado_a ? (emailDe.get(c.asignado_a) ?? c.asignado_a) : null;
     case 'seguimiento':
