@@ -11,7 +11,7 @@ export function SelectorMotivo({ valor, onChange }: { valor: string; onChange: (
 
   return (
     <fieldset className="motivos">
-      <legend>Motivo de pérdida *</legend>
+      <legend>Motivo *</legend>
       <div className="opciones">
         {MOTIVOS_PERDIDA.map((m) => {
           const elegido = m === 'Otro' ? otro : !otro && valor === m;
@@ -55,7 +55,7 @@ interface Props {
   onCancelar: () => void;
 }
 
-/** Se abre al pasar un contacto a Perdido: el motivo es obligatorio. */
+/** Se abre al descartar un lead: el motivo es obligatorio. */
 export default function DialogoMotivo({ nombre, onConfirmar, onCancelar }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   const [motivo, setMotivo] = useState('');
@@ -82,7 +82,7 @@ export default function DialogoMotivo({ nombre, onConfirmar, onCancelar }: Props
           onConfirmar(motivo.trim());
         }}
       >
-        <h2 id="dialogo-motivo-titulo">¿Por qué se perdió {nombre}?</h2>
+        <h2 id="dialogo-motivo-titulo">¿Por qué descartás a {nombre}?</h2>
         <SelectorMotivo
           valor={motivo}
           onChange={(v) => {
@@ -92,11 +92,11 @@ export default function DialogoMotivo({ nombre, onConfirmar, onCancelar }: Props
         />
         {error && (
           <p className="error" role="alert">
-            Elegí un motivo para marcarlo como perdido.
+            Elegí un motivo para descartarlo.
           </p>
         )}
         <div className="actions">
-          <button type="submit">Marcar como perdido</button>
+          <button type="submit">Descartar</button>
           <button type="button" className="sec" onClick={onCancelar}>
             Cancelar
           </button>

@@ -10,15 +10,23 @@ import {
   soloEditables,
   type Filtros,
 } from '@/lib/contactos';
-import { cambiosPorEtapa, etapaDe, filtrarProspectos, origenCorto } from '@/lib/prospectos';
+import { cambiosPorEtapa } from '@/lib/prospectos';
+import {
+  armarItems,
+  coincide,
+  estadoParaLugar,
+  estadoProspectoPara,
+  idLead,
+  idProspecto,
+  lugarDeContacto,
+  type Item,
+  type Lugar,
+} from '@/lib/embudo';
 import { hoyISO } from '@/lib/format';
 import {
-  ESTADO_DE_ETAPA,
   type CambiosContacto,
   type Contacto,
-  type Estado,
   type EstadoProspecto,
-  type EtapaProspecto,
   type Miembro,
   type Negocio,
   type Prospecto,
@@ -26,15 +34,13 @@ import {
 } from '@/lib/types';
 import ContactoDialog from './ContactoDialog';
 import DialogoMotivo from './DialogoMotivo';
-import DialogoValor from './DialogoValor';
+import Embudo from './Embudo';
 import FiltrosContactos from './FiltrosContactos';
 import GrillaContactos from './GrillaContactos';
 import KpisPanel from './KpisPanel';
 import PushToggle from './PushToggle';
 import SalirButton from './SalirButton';
 import SelectorNegocio from './SelectorNegocio';
-import Tablero from './Tablero';
-import TableroProspectos from './TableroProspectos';
 import Toast, { useToasts } from './Toast';
 import VistaSwitch from './VistaSwitch';
 
@@ -51,7 +57,8 @@ interface Props {
   ahoraInicial: number;
 }
 
-type Cierre = { contacto: Contacto; estado: 'Ganado' | 'Perdido' };
+/** Descartar un lead pide el motivo antes de guardar. */
+type Cierre = { contacto: Contacto };
 
 const CLAVE_VISTA = 'nexoia-crm:vista';
 
@@ -205,13 +212,10 @@ export default function Panel({
     };
   }, [supabase, negocio.id]);
 
-  /** Mueve un prospecto de columna (o lo descarta). Optimista: si Supabase falla, se revierte. */
+  /** Cambia el estado de un prospecto. Optimista: si Supabase falla, se revierte. */
   const moverProspecto = useCallback(
-    async (p: Prospecto, destino: EtapaProspecto | 'Descartado') => {
-      let estado: EstadoProspecto = destino === 'Descartado' ? 'Descartado' : ESTADO_DE_ETAPA[destino];
-      if (destino === 'Pendiente' && etapaDe(p) === 'Pendiente') return;
+    async (p: Prospecto, estado: EstadoProspecto, destino: Lugar) => {
       if (estado === p.estado) return;
-      if (destino === 'Pendiente' && p.estado === 'Tiene web') estado = 'Tiene web';
       const hoy = hoyISO();
       const cambios = { ...cambiosPorEtapa(p, estado, hoy), updated_at: new Date().toISOString() };
       const anterior = prospectosRef.current.find((x) => x.id === p.id);
@@ -228,9 +232,9 @@ export default function Panel({
     [supabase, avisar],
   );
 
-  /** Crea (o vincula) el lead con el origen del prospecto. */
+  /** Crea (o vincula) la ficha del prospecto, con su origen. Devuelve el id del lead o null si falló. */
   const pasarALead = useCallback(
-    async (p: Prospecto) => {
+    async (p: Prospecto): Promise<number | null> => {
       setPasando((prev) => new Set(prev).add(p.id));
       const { data, error } = await supabase.rpc('prospecto_a_lead', { p_prospecto: p.id });
       setPasando((prev) => {
@@ -239,8 +243,8 @@ export default function Panel({
         return s;
       });
       if (error || data == null) {
-        avisar(`No se pudo pasar a leads: ${error?.message ?? 'sin respuesta'}`, 'error');
-        return;
+        avisar(`No se pudo crear la ficha: ${error?.message ?? 'sin respuesta'}`, 'error');
+        return null;
       }
       const contactoId = Number(data);
       setProspectos((prev) =>
@@ -256,7 +260,7 @@ export default function Panel({
         const nuevo = normalizarContacto(fila as Contacto);
         setContactos((prev) => [nuevo, ...prev.filter((c) => c.id !== nuevo.id)]);
       }
-      avisar(`${p.nombre} pasó a tus leads (${origenCorto(p.origen) ?? 'sin origen'})`);
+      return contactoId;
     },
     [supabase, avisar],
   );
@@ -304,17 +308,58 @@ export default function Panel({
     [supabase, avisar],
   );
 
-  /** Cambio de estado desde el tablero, el menú "Mover a…" o la grilla. */
-  const pedirEstado = useCallback(
-    (c: Contacto, estado: Estado) => {
-      if (c.estado === estado) return;
-      if (estado === 'Perdido' || estado === 'Ganado') {
-        setCierre({ contacto: c, estado });
+  /** Mueve un lead a otra etapa (tablero, menú "Mover a…" o grilla). Descartar pide el motivo. */
+  const moverLead = useCallback(
+    (c: Contacto, destino: Lugar) => {
+      if (lugarDeContacto(c) === destino) return;
+      const estado = estadoParaLugar(destino);
+      const nombre = c.nombre || 'Contacto';
+      if (!estado) {
+        avisar(`${nombre} ya te escribió: queda en Respondió o más adelante.`);
         return;
       }
-      void actualizar(c.id, { estado }, `${c.nombre || 'Contacto'} → ${estado}`);
+      if (estado === 'Perdido') {
+        setCierre({ contacto: c });
+        return;
+      }
+      void actualizar(c.id, { estado }, `${nombre} → ${destino}${destino === 'Cliente' ? ' 🎉' : ''}`);
     },
-    [actualizar],
+    [actualizar, avisar],
+  );
+
+  /** Mover cualquier tarjeta del tablero. Un prospecto que pasa a Interesado o Cliente se convierte en lead. */
+  const moverItem = useCallback(
+    async (i: Item, destino: Lugar) => {
+      if (i.lugar === destino) return;
+      if (i.tipo === 'lead') return moverLead(i.c, destino);
+      const p = i.p;
+      if (destino === 'Interesado' || destino === 'Cliente') {
+        const id = await pasarALead(p);
+        const estado = estadoParaLugar(destino);
+        if (id != null && estado) {
+          await actualizar(id, { estado }, `${p.nombre} → ${destino}${destino === 'Cliente' ? ' 🎉' : ''}`);
+        }
+        return;
+      }
+      const estado = estadoProspectoPara(destino, p.estado);
+      if (estado) await moverProspecto(p, estado, destino);
+    },
+    [moverLead, pasarALead, actualizar, moverProspecto],
+  );
+
+  /** Tocar una tarjeta: abre la ficha. Un prospecto que ya respondió la crea en el momento. */
+  const abrirItem = useCallback(
+    async (i: Item) => {
+      if (i.tipo === 'lead') return setAbiertoId(i.c.id);
+      const p = i.p;
+      if (p.contacto_id == null && (i.lugar === 'Por contactar' || i.lugar === 'Contactado')) {
+        avisar(`${p.nombre} todavía no tiene ficha: se crea cuando responde.`);
+        return;
+      }
+      const id = await pasarALead(p);
+      if (id != null) setAbiertoId(id);
+    },
+    [pasarALead, avisar],
   );
 
   const base = useMemo(
@@ -322,8 +367,15 @@ export default function Panel({
     [contactos, filtros, userId, ahora],
   );
   const origenes = useMemo(
-    () => [...new Set(contactos.map((c) => c.origen?.trim()).filter((o): o is string => Boolean(o)))].sort(),
-    [contactos],
+    () =>
+      [
+        ...new Set(
+          [...contactos.map((c) => c.origen), ...prospectos.map((p) => p.origen)]
+            .map((o) => o?.trim())
+            .filter((o): o is string => Boolean(o)),
+        ),
+      ].sort(),
+    [contactos, prospectos],
   );
   const kpis = useMemo(() => calcularKpis(base, ahora), [base, ahora]);
   const paraGrilla = useMemo(
@@ -331,10 +383,24 @@ export default function Panel({
     [base, filtros.estado],
   );
 
-  const prospectosVisibles = useMemo(
-    () => filtrarProspectos(prospectos, filtros.busqueda),
-    [prospectos, filtros.busqueda],
-  );
+  // Tablero: leads filtrados + prospectos. Los filtros que solo tienen sentido en un lead
+  // (temperatura, seguimiento, asignado) dejan afuera a los prospectos.
+  const items = useMemo(() => {
+    const soloLeads = Boolean(filtros.temperatura || filtros.seguimiento || filtros.asignado);
+    const visiblesP = soloLeads
+      ? []
+      : prospectos.filter((p) => {
+          if (filtros.origen === 'sin') return !p.origen?.trim();
+          return !filtros.origen || p.origen?.trim() === filtros.origen;
+        });
+    // Los prospectos ya vinculados a un lead se esconden solo si el lead existe en la lista completa.
+    const todos = armarItems(contactos, visiblesP);
+    const enBase = new Set(base.map((c) => c.id));
+    return todos.filter((i) => (i.tipo === 'lead' ? enBase.has(i.c.id) : coincide(i, filtros.busqueda)));
+  }, [contactos, prospectos, base, filtros]);
+
+  const recientesIds = useMemo(() => new Set([...recientes].map(idLead)), [recientes]);
+  const ocupados = useMemo(() => new Set([...pasando].map(idProspecto)), [pasando]);
 
   const abierto = abiertoId == null ? null : contactos.find((c) => c.id === abiertoId) ?? null;
   const abrir = useCallback((c: Contacto) => setAbiertoId(c.id), []);
@@ -355,8 +421,6 @@ export default function Panel({
         </div>
       </header>
 
-      <KpisPanel kpis={kpis} />
-
       <div className="barra-vista">
         <VistaSwitch vista={vista} onChange={cambiarVista} />
       </div>
@@ -367,39 +431,29 @@ export default function Panel({
         miembros={miembros}
         origenes={origenes}
         userId={userId}
-        conEstado={vista === 'grilla'}
+        conEstado={false}
       />
 
-      {vista === 'tablero' && prospectos.length > 0 && (
-        <TableroProspectos
-          prospectos={prospectosVisibles}
-          ocultos={prospectos.filter((p) => etapaDe(p) === null).length}
-          pasando={pasando}
-          onMover={moverProspecto}
-          onPasarALead={pasarALead}
-          onVerLead={(id) => setAbiertoId(id)}
-        />
-      )}
-
-      {vista === 'tablero' && prospectos.length > 0 && <h2 className="seccion-leads">Leads</h2>}
-
       {vista === 'tablero' ? (
-        <Tablero
-          contactos={base}
+        <Embudo
+          items={items}
           ahora={ahora}
-          recientes={recientes}
-          emailDe={emailDe}
-          onAbrir={abrir}
-          onMover={pedirEstado}
+          recientes={recientesIds}
+          ocupados={ocupados}
+          onAbrir={(i) => void abrirItem(i)}
+          onMover={(i, d) => void moverItem(i, d)}
         />
       ) : (
-        <GrillaContactos
-          contactos={paraGrilla}
-          ahora={ahora}
-          emailDe={emailDe}
-          onAbrir={abrir}
-          onCambiarEstado={pedirEstado}
-        />
+        <>
+          <KpisPanel kpis={kpis} />
+          <GrillaContactos
+            contactos={paraGrilla}
+            ahora={ahora}
+            emailDe={emailDe}
+            onAbrir={abrir}
+            onCambiarEtapa={moverLead}
+          />
+        </>
       )}
 
       {abierto && (
@@ -417,7 +471,7 @@ export default function Panel({
         />
       )}
 
-      {cierre?.estado === 'Perdido' && (
+      {cierre && (
         <DialogoMotivo
           nombre={nombreCierre}
           onCancelar={() => setCierre(null)}
@@ -427,28 +481,11 @@ export default function Panel({
             void actualizar(
               contacto.id,
               { estado: 'Perdido', motivo_perdida: motivo },
-              `${contacto.nombre || 'Contacto'} → Perdido`,
+              `${contacto.nombre || 'Contacto'} descartado`,
             );
           }}
         />
       )}
-      {cierre?.estado === 'Ganado' && (
-        <DialogoValor
-          nombre={nombreCierre}
-          monedaInicial={cierre.contacto.moneda}
-          onCancelar={() => setCierre(null)}
-          onConfirmar={(valor, moneda) => {
-            const { contacto } = cierre;
-            setCierre(null);
-            void actualizar(
-              contacto.id,
-              valor == null ? { estado: 'Ganado' } : { estado: 'Ganado', valor, moneda },
-              `${contacto.nombre || 'Contacto'} → Ganado 🎉`,
-            );
-          }}
-        />
-      )}
-
       <Toast toasts={toasts} onCerrar={cerrar} />
     </div>
   );

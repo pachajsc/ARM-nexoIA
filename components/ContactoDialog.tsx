@@ -2,14 +2,16 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { TEMP_LABEL, type CambiosContacto, type Contacto, type Miembro } from '@/lib/types';
+import { lugarDeContacto } from '@/lib/embudo';
+import { origenCorto } from '@/lib/prospectos';
+import { type CambiosContacto, type Contacto, type Miembro } from '@/lib/types';
 import FichaActividad from './FichaActividad';
 import FichaConversacion from './FichaConversacion';
 import FichaDatos from './FichaDatos';
 import type { Avisar } from './Toast';
 
 const PESTANAS = [
-  { id: 'datos', texto: 'Datos' },
+  { id: 'datos', texto: 'Resumen' },
   { id: 'conversacion', texto: 'Conversación' },
   { id: 'actividad', texto: 'Actividad' },
 ] as const;
@@ -75,9 +77,9 @@ export default function ContactoDialog({
         <div>
           <h2 id={`${base}-titulo`}>{c.nombre || 'Sin nombre'}</h2>
           <small>
-            {c.estado}
-            {c.temperatura ? ` · ${TEMP_LABEL[c.temperatura]}` : ''}
-            {c.puntaje != null ? ` · ${c.puntaje} pts` : ''}
+            {lugarDeContacto(c)}
+            {c.interes ? ` · ${c.interes}` : ''}
+            {origenCorto(c.origen) ? ` · ${origenCorto(c.origen)}` : ''}
           </small>
         </div>
         <button type="button" className="cerrar" aria-label="Cerrar ficha" onClick={() => ref.current?.close()}>

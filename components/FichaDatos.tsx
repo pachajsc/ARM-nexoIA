@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { aInputLocal, atajoSeguimiento, desdeInputLocal, fecha } from '@/lib/format';
-import { ESTADOS, MONEDAS, SEGUIMIENTO_LABEL, type CambiosContacto, type Contacto, type Estado, type Miembro } from '@/lib/types';
+import { estadoParaLugar, lugarDeContacto, type Lugar } from '@/lib/embudo';
+import { MONEDAS, SEGUIMIENTO_LABEL, type CambiosContacto, type Contacto, type Miembro } from '@/lib/types';
 import { SelectorMotivo } from './DialogoMotivo';
 
 interface Props {
@@ -10,6 +11,8 @@ interface Props {
   miembros: Miembro[];
   onGuardar: (cambios: CambiosContacto) => Promise<boolean>;
 }
+
+const ETAPAS_LEAD: Lugar[] = ['Respondió', 'Interesado', 'Cliente', 'Descartado'];
 
 const vacioANull = (v: string) => (v.trim() ? v.trim() : null);
 const mismasEtiquetas = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -53,7 +56,7 @@ function EditorEtiquetas({ valor, onChange }: { valor: string[]; onChange: (v: s
 }
 
 export default function FichaDatos({ contacto: c, miembros, onGuardar }: Props) {
-  const [estado, setEstado] = useState<Estado>(c.estado);
+  const [etapa, setEtapa] = useState<Lugar>(lugarDeContacto(c));
   const [notas, setNotas] = useState(c.notas ?? '');
   const [seguimiento, setSeguimiento] = useState(aInputLocal(c.seguimiento_at));
   const [valor, setValor] = useState(c.valor == null ? '' : String(c.valor));
@@ -73,9 +76,10 @@ export default function FichaDatos({ contacto: c, miembros, onGuardar }: Props) 
   function cambios(): CambiosContacto | string {
     const valorNum = valor.trim() === '' ? null : Number(valor);
     if (valorNum != null && (!Number.isFinite(valorNum) || valorNum < 0)) return 'El valor tiene que ser un número mayor o igual a 0.';
-    if (estado === 'Perdido' && !motivo.trim()) return 'Elegí un motivo de pérdida.';
+    if (etapa === 'Descartado' && !motivo.trim()) return 'Elegí un motivo para descartarlo.';
 
     const out: CambiosContacto = {};
+    const estado = etapa === lugarDeContacto(c) ? c.estado : (estadoParaLugar(etapa) ?? c.estado);
     if (estado !== c.estado) out.estado = estado;
     if (vacioANull(notas) !== (c.notas ?? null)) out.notas = vacioANull(notas);
     if (seguimiento !== aInputLocal(c.seguimiento_at)) out.seguimiento_at = desdeInputLocal(seguimiento);
@@ -98,151 +102,173 @@ export default function FichaDatos({ contacto: c, miembros, onGuardar }: Props) 
     setGuardando(false);
   }
 
+  const campoValor = (
+    <div className="fila-valor span-2">
+      <label>
+        Valor
+        <input
+          type="number"
+          inputMode="decimal"
+          min={0}
+          step="0.01"
+          value={valor}
+          onChange={(e) => setValor(e.target.value)}
+        />
+      </label>
+      <label>
+        Moneda
+        <select value={moneda} onChange={(e) => setMoneda(e.target.value)}>
+          {MONEDAS.map((m) => (
+            <option key={m}>{m}</option>
+          ))}
+        </select>
+      </label>
+    </div>
+  );
+
   return (
     <form className="ficha-datos" onSubmit={guardar}>
-      <dl>
-        <dt>WhatsApp</dt>
-        <dd>
-          {tel ? (
-            <a className="wa" href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">
-              💬 {c.telefono}
-            </a>
-          ) : (
-            '—'
-          )}
-        </dd>
-        <dt>Email</dt>
-        <dd>{c.email || '—'}</dd>
-        <dt>Interés</dt>
-        <dd>{c.interes || '—'}</dd>
-        <dt>Puntaje</dt>
-        <dd>
-          {c.puntaje ?? '—'} / 100 {c.temperatura ? `(${c.temperatura})` : ''}
-        </dd>
-        <dt>Resumen IA</dt>
-        <dd>{c.resumen || '—'}</dd>
-        <dt>Próximo paso</dt>
-        <dd>{c.proximo_paso || '—'}</dd>
-        <dt>Respuestas</dt>
-        <dd>
-          {respuestas.length
-            ? respuestas.map(([k, v]) => (
-                <div key={k}>
-                  • {k}: {String(v)}
-                </div>
-              ))
-            : '—'}
-        </dd>
-        <dt>Mensajes</dt>
-        <dd>Mensajes: {c.mensajes}</dd>
-        {c.seguimiento && (
-          <>
-            <dt>Seguimiento automático</dt>
-            <dd>
-              {SEGUIMIENTO_LABEL[c.seguimiento]}
-              {c.seguimiento_at ? ` · último: ${fecha(c.seguimiento_at)}` : ''}
-            </dd>
-          </>
+      {/* Lo importante arriba: escribirle, qué entendió la IA y qué sigue. */}
+      <div className="ficha-clave">
+        {tel ? (
+          <a className="boton-wa" href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">
+            💬 Escribir por WhatsApp
+          </a>
+        ) : (
+          <p className="hint">Sin teléfono cargado.</p>
         )}
-        <dt>Canal</dt>
-        <dd>
-          {c.canal} · desde {fecha(c.created_at)}
-        </dd>
-        {c.cerrado_at && (
-          <>
-            <dt>Cerrado</dt>
-            <dd>{fecha(c.cerrado_at)}</dd>
-          </>
+        {c.resumen && (
+          <p>
+            <b>Qué pidió:</b> {c.resumen}
+          </p>
         )}
-      </dl>
+        {c.proximo_paso && (
+          <p>
+            <b>Próximo paso:</b> {c.proximo_paso}
+          </p>
+        )}
+      </div>
 
       <div className="form-grid">
-        <label>
-          Estado
-          <select value={estado} onChange={(e) => setEstado(e.target.value as Estado)}>
-            {ESTADOS.map((e) => (
+        <label className="span-2">
+          Etapa
+          <select value={etapa} onChange={(e) => setEtapa(e.target.value as Lugar)}>
+            {ETAPAS_LEAD.map((e) => (
               <option key={e}>{e}</option>
             ))}
           </select>
         </label>
-        <label>
-          Asignado a
-          <select value={asignado} onChange={(e) => setAsignado(e.target.value)}>
-            <option value="">Sin asignar</option>
-            {asignadoDesconocido && <option value={c.asignado_a!}>Cargando…</option>}
-            {miembros.map((m) => (
-              <option key={m.user_id} value={m.user_id}>
-                {m.email}
-              </option>
-            ))}
-          </select>
-        </label>
 
-        {estado === 'Perdido' && (
+        {etapa === 'Descartado' && (
           <div className="span-2">
             <SelectorMotivo valor={motivo} onChange={setMotivo} />
           </div>
         )}
-
-        <div className="span-2 seguimiento">
-          <label>
-            Seguimiento
-            <input type="datetime-local" value={seguimiento} onChange={(e) => setSeguimiento(e.target.value)} />
-          </label>
-          <div className="atajos" role="group" aria-label="Atajos de seguimiento">
-            <button type="button" className="sec chico" onClick={() => setSeguimiento(atajoSeguimiento('manana'))}>
-              Mañana
-            </button>
-            <button type="button" className="sec chico" onClick={() => setSeguimiento(atajoSeguimiento('tres'))}>
-              En 3 días
-            </button>
-            <button type="button" className="sec chico" onClick={() => setSeguimiento(atajoSeguimiento('semana'))}>
-              Próxima semana
-            </button>
-            {seguimiento && (
-              <button type="button" className="sec chico" onClick={() => setSeguimiento('')}>
-                Quitar
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="fila-valor span-2">
-          <label>
-            Valor
-            <input
-              type="number"
-              inputMode="decimal"
-              min={0}
-              step="0.01"
-              value={valor}
-              onChange={(e) => setValor(e.target.value)}
-            />
-          </label>
-          <label>
-            Moneda
-            <select value={moneda} onChange={(e) => setMoneda(e.target.value)}>
-              {MONEDAS.map((m) => (
-                <option key={m}>{m}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <label>
-          Origen
-          <input placeholder="Ej: Instagram, Cupón, Web" value={origen} onChange={(e) => setOrigen(e.target.value)} />
-        </label>
-        <div className="campo">
-          <span className="campo-label">Etiquetas</span>
-          <EditorEtiquetas valor={etiquetas} onChange={setEtiquetas} />
-        </div>
+        {etapa === 'Cliente' && campoValor}
 
         <label className="span-2">
-          Notas internas
+          Notas
           <textarea value={notas} onChange={(e) => setNotas(e.target.value)} />
         </label>
       </div>
+
+      <details className="mas-datos">
+        <summary>Más datos</summary>
+        <dl>
+          <dt>Teléfono</dt>
+          <dd>{c.telefono || '—'}</dd>
+          <dt>Email</dt>
+          <dd>{c.email || '—'}</dd>
+          <dt>Interés</dt>
+          <dd>{c.interes || '—'}</dd>
+          <dt>Puntaje</dt>
+          <dd>
+            {c.puntaje ?? '—'} / 100 {c.temperatura ? `(${c.temperatura})` : ''}
+          </dd>
+          <dt>Respuestas</dt>
+          <dd>
+            {respuestas.length
+              ? respuestas.map(([k, v]) => (
+                  <div key={k}>
+                    • {k}: {String(v)}
+                  </div>
+                ))
+              : '—'}
+          </dd>
+          <dt>Mensajes</dt>
+          <dd>{c.mensajes}</dd>
+          {c.seguimiento && (
+            <>
+              <dt>Seguimiento automático</dt>
+              <dd>
+                {SEGUIMIENTO_LABEL[c.seguimiento]}
+                {c.seguimiento_at ? ` · último: ${fecha(c.seguimiento_at)}` : ''}
+              </dd>
+            </>
+          )}
+          <dt>Canal</dt>
+          <dd>
+            {c.canal} · desde {fecha(c.created_at)}
+          </dd>
+          {c.cerrado_at && (
+            <>
+              <dt>Cerrado</dt>
+              <dd>{fecha(c.cerrado_at)}</dd>
+            </>
+          )}
+        </dl>
+
+        <div className="form-grid">
+          {(miembros.length > 1 || c.asignado_a) && (
+            <label>
+              Asignado a
+              <select value={asignado} onChange={(e) => setAsignado(e.target.value)}>
+                <option value="">Sin asignar</option>
+                {asignadoDesconocido && <option value={c.asignado_a!}>Cargando…</option>}
+                {miembros.map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {m.email}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          <div className="span-2 seguimiento">
+            <label>
+              Recordatorio de seguimiento
+              <input type="datetime-local" value={seguimiento} onChange={(e) => setSeguimiento(e.target.value)} />
+            </label>
+            <div className="atajos" role="group" aria-label="Atajos de seguimiento">
+              <button type="button" className="sec chico" onClick={() => setSeguimiento(atajoSeguimiento('manana'))}>
+                Mañana
+              </button>
+              <button type="button" className="sec chico" onClick={() => setSeguimiento(atajoSeguimiento('tres'))}>
+                En 3 días
+              </button>
+              <button type="button" className="sec chico" onClick={() => setSeguimiento(atajoSeguimiento('semana'))}>
+                Próxima semana
+              </button>
+              {seguimiento && (
+                <button type="button" className="sec chico" onClick={() => setSeguimiento('')}>
+                  Quitar
+                </button>
+              )}
+            </div>
+          </div>
+
+          {etapa !== 'Cliente' && campoValor}
+
+          <label>
+            Origen
+            <input placeholder="Ej: Instagram, Cupón, Web" value={origen} onChange={(e) => setOrigen(e.target.value)} />
+          </label>
+          <div className="campo">
+            <span className="campo-label">Etiquetas</span>
+            <EditorEtiquetas valor={etiquetas} onChange={setEtiquetas} />
+          </div>
+        </div>
+      </details>
 
       {error && (
         <p className="error" role="alert">

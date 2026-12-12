@@ -144,6 +144,8 @@ a.boton:hover { opacity: .9; }
 .filtros { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 20px 12px; }
 .filtros .filtro-busqueda { flex: 1 1 260px; }
 .filtros select { width: auto; flex: 0 1 auto; }
+.boton-filtros.con-filtros { border-color: var(--acc); color: var(--acc); }
+.filtros-extra { display: flex; flex-wrap: wrap; gap: 8px; flex-basis: 100%; }
 
 /* ---------- Tablero ---------- */
 .board {
@@ -425,10 +427,41 @@ button.card-mensaje-texto:focus-visible { outline: 2px solid var(--acc); outline
 .chip.o-agencia::before { color: #b48cff; }
 .chip.o-whatsapp::before { color: var(--acc); }
 
-/* ---------- Escritorio: las 5 columnas visibles ---------- */
-@media (min-width: 1100px) {
-  .board { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow-x: visible; }
-  .board.board-prospectos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* ---------- Embudo único (4 etapas + 2 listas plegadas) ---------- */
+.embudo { display: grid; gap: 4px; }
+.col-ayuda { margin: -6px 4px 10px; font-size: 12px; color: var(--mut); }
+.cuando { font-size: 11px; color: var(--mut); white-space: nowrap; }
+.card-embudo .card-top { align-items: baseline; }
+.lista-plegada { padding: 0 20px 12px; }
+.lista-plegada button.plegar { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; text-align: left; }
+.lista-plegada button.plegar small { flex-basis: 100%; font-size: 12px; font-weight: 400; color: var(--mut); }
+.lista-grid {
+  display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); margin-top: 10px; align-items: start;
+}
+.lista-grid .card { margin-bottom: 0; }
+.lista-grid .ver-mas { grid-column: 1 / -1; }
+/* Pestañas de etapas: solo en el celular */
+.embudo-tabs { display: none; }
+.embudo-tabs button {
+  flex: 1; display: grid; gap: 2px; justify-items: center; padding: 8px 4px; border-radius: 10px;
+  background: var(--col); color: var(--mut); border: 1px solid var(--line); font-size: 12px; font-weight: 600;
+}
+.embudo-tabs button span { font-size: 16px; color: var(--txt); }
+.embudo-tabs button.activa { border-color: var(--acc); color: var(--txt); background: #0b1a17; }
+/* Ficha: lo clave arriba, el resto plegado */
+.ficha-clave { display: grid; gap: 8px; margin-bottom: 16px; }
+.ficha-clave p { margin: 0; line-height: 1.45; }
+.boton-wa {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 10px;
+  background: var(--acc); color: var(--acc-txt); font-weight: 700; text-decoration: none;
+}
+.mas-datos { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.mas-datos summary { cursor: pointer; color: var(--mut); font-weight: 600; font-size: 14px; }
+.mas-datos[open] summary { margin-bottom: 12px; }
+
+/* ---------- Escritorio: las 4 etapas visibles ---------- */
+@media (min-width: 900px) {
+  .board { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow-x: visible; }
 }
 
 /* ---------- Celular ---------- */
@@ -440,10 +473,13 @@ button.card-mensaje-texto:focus-visible { outline: 2px solid var(--acc); outline
   .barra-vista { padding: 0 14px 10px; }
   .segmentado { display: flex; }
   .segmentado label { flex: 1; text-align: center; }
-  .filtros { padding: 0 14px 12px; display: grid; grid-template-columns: 1fr 1fr; }
-  .filtros .filtro-busqueda { grid-column: 1 / -1; }
+  .filtros { padding: 0 14px 12px; }
+  .filtros .filtro-busqueda { flex: 1 1 0; min-width: 0; }
   .filtros select { width: 100%; }
   .board { grid-auto-columns: 85vw; padding: 0 14px 20px; scroll-padding: 0 14px; }
+  .lista-plegada { padding: 0 14px 12px; }
+  .lista-grid { grid-template-columns: 1fr; }
+  .filtros-extra { display: grid; grid-template-columns: 1fr 1fr; }
   .seccion-titulo { padding: 0 14px 10px; }
   .seccion-leads { margin: 4px 14px 10px; }
 
@@ -476,3 +512,13 @@ button.card-mensaje-texto:focus-visible { outline: 2px solid var(--acc); outline
 .ficha-peligro { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
 button.peligro { background: transparent; color: var(--hot); border: 1px solid var(--hot); }
 button.peligro:hover:not(:disabled) { background: #f14d4c1f; }
+
+/* ---------- Celular y tablet: una etapa por vez, con pestañas ---------- */
+@media (max-width: 899px) {
+  .embudo-tabs { display: flex; gap: 6px; padding: 0 14px 10px; }
+  .board.board-embudo { display: block; padding: 0 14px 20px; overflow: visible; }
+  .board.board-embudo .col { display: none; min-height: 0; }
+  .board.board-embudo .col.activa { display: block; }
+  .board.board-embudo .col h2 { display: none; }
+  .board.board-embudo .col-ayuda { margin: 0 4px 10px; }
+}

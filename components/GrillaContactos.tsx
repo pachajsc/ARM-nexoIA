@@ -10,14 +10,16 @@ import {
   type Direccion,
 } from '@/lib/contactos';
 import { dinero, fechaCorta, relativo } from '@/lib/format';
-import { ESTADOS, TEMP_LABEL, type Contacto, type Estado } from '@/lib/types';
+import { lugarDeContacto, type Lugar } from '@/lib/embudo';
+import { TEMP_LABEL, type Contacto } from '@/lib/types';
 import OrigenChip from './OrigenChip';
 
 const POR_PAGINA = 50;
+const ETAPAS_LEAD: Lugar[] = ['Respondió', 'Interesado', 'Cliente', 'Descartado'];
 
 const COLUMNAS: { col: ColumnaOrden; texto: string }[] = [
   { col: 'nombre', texto: 'Contacto' },
-  { col: 'estado', texto: 'Estado' },
+  { col: 'estado', texto: 'Etapa' },
   { col: 'temperatura', texto: 'Temperatura' },
   { col: 'puntaje', texto: 'Puntaje' },
   { col: 'interes', texto: 'Interés' },
@@ -33,10 +35,10 @@ interface Props {
   ahora: number;
   emailDe: Map<string, string>;
   onAbrir: (c: Contacto) => void;
-  onCambiarEstado: (c: Contacto, estado: Estado) => void;
+  onCambiarEtapa: (c: Contacto, etapa: Lugar) => void;
 }
 
-export default function GrillaContactos({ contactos, ahora, emailDe, onAbrir, onCambiarEstado }: Props) {
+export default function GrillaContactos({ contactos, ahora, emailDe, onAbrir, onCambiarEtapa }: Props) {
   const [orden, setOrden] = useState<{ col: ColumnaOrden; dir: Direccion }>({ col: 'ultima', dir: 'desc' });
   const [limite, setLimite] = useState(POR_PAGINA);
 
@@ -115,14 +117,14 @@ export default function GrillaContactos({ contactos, ahora, emailDe, onAbrir, on
                     </a>
                   )}
                 </td>
-                <td data-label="Estado" onClick={(e) => e.stopPropagation()}>
+                <td data-label="Etapa" onClick={(e) => e.stopPropagation()}>
                   <select
-                    className={`estado-select e-${ESTADOS.indexOf(c.estado)}`}
-                    aria-label={`Estado de ${nombre}`}
-                    value={c.estado}
-                    onChange={(e) => onCambiarEstado(c, e.target.value as Estado)}
+                    className={`estado-select e-${ETAPAS_LEAD.indexOf(lugarDeContacto(c)) + 1}`}
+                    aria-label={`Etapa de ${nombre}`}
+                    value={lugarDeContacto(c)}
+                    onChange={(e) => onCambiarEtapa(c, e.target.value as Lugar)}
                   >
-                    {ESTADOS.map((e) => (
+                    {ETAPAS_LEAD.map((e) => (
                       <option key={e}>{e}</option>
                     ))}
                   </select>
