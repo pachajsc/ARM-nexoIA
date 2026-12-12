@@ -142,9 +142,11 @@ export interface Prospecto {
   origen: string;
   contacto_id: number | null;
   respondio_at: string | null;
+  /** Primer mensaje listo para mandar a mano por WhatsApp (puede venir vacío). */
+  mensaje: string | null;
   updated_at: string;
 }
 
 /** Columnas que lee el panel (la tabla tiene más). */
 export const COLUMNAS_PROSPECTO =
-  'id, negocio_id, nombre, telefono, rubro, zona, web, estado, tanda, fecha_contacto, notas, origen, contacto_id, respondio_at, updated_at';
+  'id, negocio_id, nombre, telefono, rubro, zona, web, estado, tanda, fecha_contacto, notas, origen, contacto_id, respondio_at, mensaje, updated_at';

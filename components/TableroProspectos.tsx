@@ -21,6 +21,7 @@ import { etapaDe, ordenarProspectos } from '@/lib/prospectos';
 import { diaMes } from '@/lib/format';
 import { ETAPAS_PROSPECTO, type EtapaProspecto, type Prospecto } from '@/lib/types';
 import MenuMoverA from './MenuMoverA';
+import CopiarMensaje from './CopiarMensaje';
 import OrigenChip from './OrigenChip';
 
 const POR_COLUMNA = 15;
@@ -245,6 +246,7 @@ function Tarjeta({
           {p.respondio_at && <span className="chip auto respondio">Respondió {diaMes(p.respondio_at)}</span>}
         </span>
       </div>
+      {!overlay && p.mensaje?.trim() && <CopiarMensaje texto={p.mensaje.trim()} />}
       {!overlay && (
         <div className="card-acciones">
           {tel && (

@@ -78,6 +78,8 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 - Vistas Tablero (kanban con @dnd-kit, long press en touch) y Grilla, con `?vista=` + localStorage.
 - Tablero: arriba, sección plegable "Prospección" (Pendiente = Pendiente/Tiene web, Contactado = Enviado,
   Respondió) si el negocio tiene prospectos; en Respondió, "Pasar a leads" o "Ver lead". Lógica en `lib/prospectos.ts`.
+  Si el prospecto tiene `mensaje` (primer mensaje para mandar a mano), la tarjeta lo muestra con botón "Copiar"
+  (`CopiarMensaje`, 3 líneas y toque para ver todo).
 - Origen: chip en la tarjeta (`OrigenChip`), columna en la grilla y filtro "Todos los orígenes".
 - Tarjeta: etiqueta de `seguimiento` (Pendiente gris, Reapareció verde destacada) y "Sin calificar" si no hay temperatura.
   Ficha: "Mensajes: N", estado y fecha del último seguimiento automático, y "Eliminar contacto" (confirm).
