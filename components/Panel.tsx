@@ -12,6 +12,8 @@ import {
 } from '@/lib/contactos';
 import { cambiosPorEtapa } from '@/lib/prospectos';
 import {
+  AYUDA,
+  COLUMNAS,
   armarItems,
   coincide,
   estadoParaLugar,
@@ -19,8 +21,10 @@ import {
   idLead,
   idProspecto,
   lugarDeContacto,
+  solapaDe,
   type Item,
   type Lugar,
+  type Solapa,
 } from '@/lib/embudo';
 import { hoyISO } from '@/lib/format';
 import {
@@ -41,6 +45,7 @@ import KpisPanel from './KpisPanel';
 import PushToggle from './PushToggle';
 import SalirButton from './SalirButton';
 import SelectorNegocio from './SelectorNegocio';
+import TemaToggle from './TemaToggle';
 import Toast, { useToasts } from './Toast';
 import VistaSwitch from './VistaSwitch';
 
@@ -61,6 +66,7 @@ interface Props {
 type Cierre = { contacto: Contacto };
 
 const CLAVE_VISTA = 'nexoia-crm:vista';
+const CLAVE_SOLAPA = 'nexoia-crm:solapa';
 
 function urlConVista(vista: Vista) {
   const url = new URL(window.location.href);
@@ -82,6 +88,7 @@ export default function Panel({
   const [contactos, setContactos] = useState<Contacto[]>(contactosIniciales);
   const [filtros, setFiltros] = useState<Filtros>(FILTROS_INICIALES);
   const [vista, setVista] = useState<Vista>(vistaInicial ?? 'tablero');
+  const [solapa, setSolapa] = useState<Solapa>('leads');
   const [abiertoId, setAbiertoId] = useState<number | null>(null);
   const [cierre, setCierre] = useState<Cierre | null>(null);
   const [recientes, setRecientes] = useState<Set<number>>(new Set());
@@ -137,6 +144,32 @@ export default function Panel({
       // sin localStorage igual queda en el link
     }
     window.history.replaceState(null, '', urlConVista(v));
+  }
+
+  // Solapa: el link (?solapa=) manda; si no, la última elegida en este dispositivo. Arranca en Leads.
+  useEffect(() => {
+    const url = new URL(window.location.href).searchParams.get('solapa');
+    let s: string | null = url;
+    if (s !== 'leads' && s !== 'prospeccion') {
+      try {
+        s = localStorage.getItem(CLAVE_SOLAPA);
+      } catch {
+        s = null;
+      }
+    }
+    if (s === 'leads' || s === 'prospeccion') setSolapa(s);
+  }, []);
+
+  function cambiarSolapa(s: Solapa) {
+    setSolapa(s);
+    try {
+      localStorage.setItem(CLAVE_SOLAPA, s);
+    } catch {
+      // sin localStorage igual queda en el link
+    }
+    const url = new URL(window.location.href);
+    url.searchParams.set('solapa', s);
+    window.history.replaceState(null, '', url.toString());
   }
 
   // Equipo del negocio, para "Asignado a" y para mostrar nombres.
@@ -337,7 +370,7 @@ export default function Panel({
         const id = await pasarALead(p);
         const estado = estadoParaLugar(destino);
         if (id != null && estado) {
-          await actualizar(id, { estado }, `${p.nombre} → ${destino}${destino === 'Cliente' ? ' 🎉' : ''}`);
+          await actualizar(id, { estado }, `${p.nombre} pasó a Leads: ${destino}${destino === 'Cliente' ? ' 🎉' : ''}`);
         }
         return;
       }
@@ -356,8 +389,11 @@ export default function Panel({
         avisar(`${p.nombre} todavía no tiene ficha: se crea cuando responde.`);
         return;
       }
+      const yaEraLead = p.contacto_id != null;
       const id = await pasarALead(p);
-      if (id != null) setAbiertoId(id);
+      if (id == null) return;
+      setAbiertoId(id);
+      if (!yaEraLead) avisar(`${p.nombre} pasó a Leads`);
     },
     [pasarALead, avisar],
   );
@@ -383,21 +419,27 @@ export default function Panel({
     [base, filtros.estado],
   );
 
-  // Tablero: leads filtrados + prospectos. Los filtros que solo tienen sentido en un lead
-  // (temperatura, seguimiento, asignado) dejan afuera a los prospectos.
-  const items = useMemo(() => {
+  // Tarjetas de las dos solapas. Los filtros que solo tienen sentido en un lead
+  // (temperatura, seguimiento, asignado) no tocan a Prospección.
+  const { itemsLeads, itemsProspeccion } = useMemo(() => {
     const soloLeads = Boolean(filtros.temperatura || filtros.seguimiento || filtros.asignado);
-    const visiblesP = soloLeads
-      ? []
-      : prospectos.filter((p) => {
-          if (filtros.origen === 'sin') return !p.origen?.trim();
-          return !filtros.origen || p.origen?.trim() === filtros.origen;
-        });
+    const visiblesP = prospectos.filter((p) => {
+      if (filtros.origen === 'sin') return !p.origen?.trim();
+      return !filtros.origen || p.origen?.trim() === filtros.origen;
+    });
     // Los prospectos ya vinculados a un lead se esconden solo si el lead existe en la lista completa.
     const todos = armarItems(contactos, visiblesP);
     const enBase = new Set(base.map((c) => c.id));
-    return todos.filter((i) => (i.tipo === 'lead' ? enBase.has(i.c.id) : coincide(i, filtros.busqueda)));
+    const visibles = todos.filter((i) => (i.tipo === 'lead' ? enBase.has(i.c.id) : coincide(i, filtros.busqueda)));
+    return {
+      itemsLeads: visibles.filter((i) => solapaDe(i) === 'leads' && (i.tipo === 'lead' || !soloLeads)),
+      itemsProspeccion: visibles.filter((i) => solapaDe(i) === 'prospeccion'),
+    };
   }, [contactos, prospectos, base, filtros]);
+
+  const cuentaLeads = itemsLeads.filter((i) => i.lugar !== 'Descartado').length;
+  const cuentaProspeccion = itemsProspeccion.filter((i) => i.lugar !== 'Descartado').length;
+  const respondieron = itemsProspeccion.filter((i) => i.lugar === 'Respondió').length;
 
   const recientesIds = useMemo(() => new Set([...recientes].map(idLead)), [recientes]);
   const ocupados = useMemo(() => new Set([...pasando].map(idProspecto)), [pasando]);
@@ -416,36 +458,94 @@ export default function Panel({
           <SelectorNegocio negocios={negocios} actual={negocio} vista={vista} />
         </div>
         <div className="topbar-actions">
+          <TemaToggle />
           <PushToggle />
           <SalirButton email={email} />
         </div>
       </header>
 
-      <div className="barra-vista">
-        <VistaSwitch vista={vista} onChange={cambiarVista} />
-      </div>
+      <nav className="solapas" role="tablist" aria-label="Secciones">
+        <button
+          type="button"
+          role="tab"
+          id="solapa-leads"
+          aria-selected={solapa === 'leads'}
+          aria-controls="panel-solapa"
+          className={solapa === 'leads' ? 'activa' : undefined}
+          onClick={() => cambiarSolapa('leads')}
+        >
+          Leads <span className="solapa-cuenta">{cuentaLeads}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="solapa-prospeccion"
+          aria-selected={solapa === 'prospeccion'}
+          aria-controls="panel-solapa"
+          className={solapa === 'prospeccion' ? 'activa' : undefined}
+          onClick={() => cambiarSolapa('prospeccion')}
+        >
+          Prospección <span className="solapa-cuenta">{cuentaProspeccion}</span>
+          {respondieron > 0 && (
+            <span className="solapa-aviso" title="Prospectos que contestaron y esperan que abras su ficha">
+              {respondieron} {respondieron === 1 ? 'respondió' : 'respondieron'}
+            </span>
+          )}
+        </button>
+      </nav>
 
-      <FiltrosContactos
-        filtros={filtros}
-        onChange={setFiltros}
-        miembros={miembros}
-        origenes={origenes}
-        userId={userId}
-        conEstado={false}
-      />
+      <div id="panel-solapa" role="tabpanel" aria-labelledby={`solapa-${solapa}`}>
+        {solapa === 'leads' && (
+          <>
+            <KpisPanel kpis={kpis} />
+            <div className="barra-vista">
+              <VistaSwitch vista={vista} onChange={cambiarVista} />
+            </div>
+          </>
+        )}
 
-      {vista === 'tablero' ? (
-        <Embudo
-          items={items}
-          ahora={ahora}
-          recientes={recientesIds}
-          ocupados={ocupados}
-          onAbrir={(i) => void abrirItem(i)}
-          onMover={(i, d) => void moverItem(i, d)}
+        <FiltrosContactos
+          key={solapa}
+          filtros={filtros}
+          onChange={setFiltros}
+          miembros={miembros}
+          origenes={origenes}
+          userId={userId}
+          conEstado={false}
+          soloProspectos={solapa === 'prospeccion'}
         />
-      ) : (
-        <>
-          <KpisPanel kpis={kpis} />
+
+        {solapa === 'prospeccion' ? (
+          <Embudo
+            key="prospeccion"
+            id="prospeccion"
+            items={itemsProspeccion}
+            columnas={COLUMNAS.prospeccion}
+            ayuda={AYUDA.prospeccion}
+            inicialMovil={respondieron > 0 ? 'Respondió' : 'Por contactar'}
+            ayudaDescartados="Negocios que dijeron que no o no eran para vos"
+            ahora={ahora}
+            recientes={recientesIds}
+            ocupados={ocupados}
+            onAbrir={(i) => void abrirItem(i)}
+            onMover={(i, d) => void moverItem(i, d)}
+          />
+        ) : vista === 'tablero' ? (
+          <Embudo
+            key="leads"
+            id="leads"
+            items={itemsLeads}
+            columnas={COLUMNAS.leads}
+            ayuda={AYUDA.leads}
+            inicialMovil="Respondió"
+            ayudaDescartados="Dijeron que no o dejaron de contestar"
+            ahora={ahora}
+            recientes={recientesIds}
+            ocupados={ocupados}
+            onAbrir={(i) => void abrirItem(i)}
+            onMover={(i, d) => void moverItem(i, d)}
+          />
+        ) : (
           <GrillaContactos
             contactos={paraGrilla}
             ahora={ahora}
@@ -453,8 +553,8 @@ export default function Panel({
             onAbrir={abrir}
             onCambiarEtapa={moverLead}
           />
-        </>
-      )}
+        )}
+      </div>
 
       {abierto && (
         <ContactoDialog

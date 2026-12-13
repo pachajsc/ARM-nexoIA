@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Sora } from 'next/font/google';
 import SWRegister from '@/components/SWRegister';
+import { SCRIPT_TEMA } from '@/lib/tema';
 import './globals.css';
 
 // Misma tipografía que la web de NexoIA.
@@ -28,7 +29,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={sora.variable}>
+    // suppressHydrationWarning: el script de tema agrega data-tema al <html> antes de que React lo tome.
+    <html lang="es" className={sora.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: SCRIPT_TEMA }} />
+      </head>
       <body>
         <SWRegister />
         {children}

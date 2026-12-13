@@ -6,11 +6,11 @@ export default function KpisPanel({ kpis }: { kpis: Kpis }) {
     <section className="kpis" aria-label="Resumen">
       <div className="kpi">
         <b>{kpis.total}</b>
-        <span>Contactos</span>
+        <span>Leads</span>
       </div>
       <div className="kpi">
         <b>{kpis.calientes}</b>
-        <span>Calientes 🔥</span>
+        <span>🔥 Calientes</span>
       </div>
       <div className={`kpi${kpis.seguimientosHoy ? ' alerta' : ''}`}>
         <b>{kpis.seguimientosHoy}</b>

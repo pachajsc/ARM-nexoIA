@@ -1,7 +1,9 @@
 'use client';
 
-import { diaMes, relativo } from '@/lib/format';
+import { estadoSeguimiento } from '@/lib/contactos';
+import { diaMes, dinero, relativo } from '@/lib/format';
 import { destinosPara, nombreItem, telefonoItem, type Item, type Lugar } from '@/lib/embudo';
+import { TEMP_LABEL } from '@/lib/types';
 import CopiarMensaje from './CopiarMensaje';
 import MenuMoverA from './MenuMoverA';
 import OrigenChip from './OrigenChip';
@@ -68,31 +70,44 @@ export default function TarjetaEmbudo({
   const reaparecio = i.tipo === 'lead' && i.c.seguimiento === 'reaparecio';
   const sinFicha = i.tipo === 'prospecto' && i.p.contacto_id == null;
   const mensaje = i.tipo === 'prospecto' && i.lugar === 'Por contactar' ? i.p.mensaje?.trim() : null;
+  const temp = i.tipo === 'lead' && i.lugar !== 'Descartado' ? i.c.temperatura : null;
+  const seg = i.tipo === 'lead' && i.lugar !== 'Descartado' && i.lugar !== 'Cliente' ? estadoSeguimiento(i.c.seguimiento_at, ahora) : null;
+  const valor = i.tipo === 'lead' && i.c.valor != null ? dinero(i.c.valor, i.c.moneda) : null;
+  const origen = i.tipo === 'lead' ? i.c.origen : i.p.origen;
+  const tieneWeb = i.tipo === 'prospecto' && i.p.estado === 'Tiene web';
 
   return (
-    <article ref={raizRef} style={style} className={clases}>
+    <article ref={raizRef} style={style} className={clases} data-temp={temp ?? undefined}>
       <button
         ref={activadorRef}
         type="button"
         className="card-main"
         {...activadorProps}
         aria-roledescription="tarjeta arrastrable"
-        aria-label={`${nombre}, ${i.lugar}.${sinFicha ? '' : ' Abrir ficha'}`}
+        aria-label={`${nombre}, ${i.lugar}${temp ? `, ${TEMP_LABEL[temp]}` : ''}.${sinFicha ? '' : ' Abrir ficha'}`}
         onClick={() => onAbrir(i)}
       >
         <span className="card-top">
           <span className="name">{nombre}</span>
-          {cuando && <span className="cuando">{cuando}</span>}
+          {temp && <span className={`pill ${temp}`}>{TEMP_LABEL[temp]}</span>}
         </span>
         {detalle && <span className="meta">{detalle}</span>}
         {texto && <span className="res">{texto}</span>}
-        {(i.tipo === 'lead' ? i.c.origen : i.p.origen) || reaparecio || (i.tipo === 'prospecto' && i.p.estado === 'Tiene web') ? (
-          <span className="card-pie">
-            <OrigenChip origen={i.tipo === 'lead' ? i.c.origen : i.p.origen} />
-            {i.tipo === 'prospecto' && i.p.estado === 'Tiene web' && <span className="chip">Tiene web</span>}
-            {reaparecio && <span className="chip auto reaparecio">Volvió a escribir</span>}
+        {(reaparecio || seg === 'vencido' || seg === 'hoy' || valor) && (
+          <span className="card-destacadas">
+            {reaparecio && <span className="pill nuevo">↩ Volvió a escribir</span>}
+            {seg === 'vencido' && <span className="pill vencido">⏰ Seguimiento vencido</span>}
+            {seg === 'hoy' && <span className="pill hoy">⏰ Seguir hoy</span>}
+            {valor && <span className="pill valor">{valor}</span>}
           </span>
-        ) : null}
+        )}
+        {(origen || tieneWeb || cuando) && (
+          <span className="card-pie">
+            <OrigenChip origen={origen} />
+            {tieneWeb && <span className="chip">Tiene web</span>}
+            {cuando && <span className="cuando">{cuando}</span>}
+          </span>
+        )}
       </button>
 
       {!overlay && mensaje && <CopiarMensaje texto={mensaje} />}

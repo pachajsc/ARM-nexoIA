@@ -75,23 +75,27 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 
 ## App (panel)
 - `/` abre directo el panel del negocio (uno solo → ese; varios → cookie `negocio` o el primero por nombre).
-- Vistas Tablero (kanban con @dnd-kit, long press en touch) y Grilla, con `?vista=` + localStorage.
-- Tablero = embudo único (`components/Embudo.tsx`, lógica pura en `lib/embudo.ts`) que junta prospectos y leads
-  en 4 etapas: Contactado, Respondió, Interesado, Cliente. Arriba la lista plegada "Por contactar" y abajo
-  "Descartados". No cambia la base, solo agrupa los estados que ya existen:
+- Dos solapas (`?solapa=` + localStorage, arranca en Leads): **Leads** (quienes tienen ficha) y **Prospección**
+  (negocios que contactamos y todavía no tienen ficha). Lógica pura en `lib/embudo.ts` (`COLUMNAS`, `solapaDe`).
+  - Leads: indicadores arriba y vistas Tablero / Grilla (`?vista=`). Tablero con Respondió, Interesado, Cliente
+    y "Descartados" plegado; cada columna muestra cantidad y suma de valores.
+  - Prospección: tablero Por contactar, Contactado, Respondió y "Descartados" plegado. Sin grilla por ahora.
+  - Un prospecto que pasa a Interesado o Cliente, o al que se le abre la ficha, se crea como lead
+    (`prospecto_a_lead`) y pasa a la solapa Leads. Un prospecto con su lead cargado no se muestra.
+- No cambia la base, solo agrupa los estados que ya existen:
   - Lead: Nuevo y Contactado → Respondió; En negociación → Interesado; Ganado → Cliente; Perdido → Descartados.
     Al mover se guarda Nuevo / En negociación / Ganado / Perdido (Descartar pide motivo). Un lead no vuelve a Contactado.
   - Prospecto: Pendiente y Tiene web → Por contactar; Enviado → Contactado; Respondió → Respondió; Descartado.
-    Si se mueve a Interesado o Cliente, o se toca "Abrir ficha", se crea el lead con `prospecto_a_lead`.
-    Un prospecto con su lead cargado no se muestra (lo representa el lead).
-  - Tarjeta única (`TarjetaEmbudo`): nombre, cuándo, interés o rubro, resumen IA o último mensaje, origen.
-    En "Por contactar": WhatsApp, "Ya le escribí" y el primer mensaje con "Copiar" (`CopiarMensaje`).
-  - Celular (< 900 px): pestañas con una etapa por vez (arranca en Respondió); se mueve con "⋯".
-- Filtros: búsqueda a la vista y el resto detrás de "Filtros". Los de temperatura, seguimiento y asignado dejan
-  afuera a los prospectos. Indicadores (KPIs) solo en la Grilla.
+- Tarjeta única (`TarjetaEmbudo`): nombre, pastilla de temperatura (y borde izquierdo del mismo color), interés
+  o rubro, resumen IA, pastillas destacadas (Volvió a escribir, Seguimiento vencido / Seguir hoy, valor), origen y cuándo.
+  En "Por contactar": WhatsApp, "Ya le escribí" y el primer mensaje con "Copiar" (`CopiarMensaje`).
+- Cada etapa tiene su color (`.et-*` en globals.css). Celular (< 900 px): pestañas con una etapa por vez; se mueve con "⋯".
+- Filtros: búsqueda a la vista y el resto detrás de "Filtros". En Prospección solo búsqueda y origen.
+- Modo claro / oscuro: botón en la barra (`TemaToggle`), guardado en localStorage; el script de `lib/tema.ts`
+  lo aplica antes de pintar. Los colores van como variables en `:root` y `:root[data-tema='claro']`.
 - Ficha: arriba WhatsApp, "Qué pidió" (resumen IA), próximo paso, Etapa y Notas; el resto en "Más datos".
 - Origen: chip en la tarjeta (`OrigenChip`), columna en la grilla y filtro "Todos los orígenes".
-- Tarjeta: "Volvió a escribir" si `seguimiento` = reapareció. Ficha (Más datos): "Mensajes: N", estado y fecha del último seguimiento automático, y "Eliminar contacto" (confirm).
+- Ficha (Más datos): "Mensajes: N", estado y fecha del último seguimiento automático, y "Eliminar contacto" (confirm).
   Filtro de seguimiento con "Pendientes" y "Reaparecieron".
 - Realtime: los DELETE se escuchan sin filtro (Supabase no filtra DELETE) y se descartan por id.
 - Lógica de filtros, KPIs y orden en `lib/contactos.ts` (funciones puras). Fechas en hora de Argentina (`lib/format.ts`).

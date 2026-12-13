@@ -1,21 +1,44 @@
-// Embudo único del tablero: une prospectos (los que contactamos nosotros) y leads (los que escribieron)
-// en 4 etapas. No cambia la base: es solo cómo se agrupan y se nombran los estados que ya existen.
+// Embudo del tablero: une prospectos (los que contactamos nosotros) y leads (los que escribieron)
+// en 4 etapas, repartidas en dos solapas (Leads y Prospección). No cambia la base: es solo cómo se agrupan y se nombran los estados que ya existen.
 // Funciones puras, sin Supabase ni DOM.
 import type { Contacto, Estado, EstadoProspecto, Prospecto } from './types';
 
-/** Columnas del tablero, en orden. */
+/** Etapas del embudo, en orden. */
 export const ETAPAS = ['Contactado', 'Respondió', 'Interesado', 'Cliente'] as const;
 export type Etapa = (typeof ETAPAS)[number];
 
-/** Además de las columnas, dos listas plegadas: antes del tablero y al final. */
+/** Todos los lugares posibles: las 4 etapas, Por contactar y Descartado. */
 export type Lugar = Etapa | 'Por contactar' | 'Descartado';
 
-export const AYUDA_ETAPA: Record<Etapa, string> = {
-  Contactado: 'Le escribiste y todavía no contestó',
-  Respondió: 'Contestó: falta ver si le interesa',
-  Interesado: 'Pidió precio, demo o reunión',
-  Cliente: 'Aceptó y arrancan',
+// ---------- Solapas ----------
+// Leads: quienes ya tienen ficha (escribieron al bot o respondieron y se les abrió ficha).
+// Prospección: negocios que contactamos nosotros y todavía no tienen ficha.
+
+export type Solapa = 'leads' | 'prospeccion';
+
+export const COLUMNAS: Record<Solapa, Lugar[]> = {
+  leads: ['Respondió', 'Interesado', 'Cliente'],
+  prospeccion: ['Por contactar', 'Contactado', 'Respondió'],
 };
+
+export const AYUDA: Record<Solapa, Partial<Record<Lugar, string>>> = {
+  leads: {
+    Respondió: 'Te escribió: falta ver si le interesa',
+    Interesado: 'Pidió precio, demo o reunión',
+    Cliente: 'Aceptó y arrancan',
+  },
+  prospeccion: {
+    'Por contactar': 'Todavía no les escribiste',
+    Contactado: 'Les escribiste y no contestaron',
+    Respondió: 'Contestaron: abrí la ficha y pasan a Leads',
+  },
+};
+
+/** En qué solapa va cada tarjeta. Un prospecto en Interesado o Cliente ya cuenta como lead. */
+export function solapaDe(i: Item): Solapa {
+  if (i.tipo === 'lead' || i.lugar === 'Interesado' || i.lugar === 'Cliente') return 'leads';
+  return 'prospeccion';
+}
 
 /** Estado guardado de un lead → lugar en el embudo. */
 export function lugarDeContacto(c: Pick<Contacto, 'estado'>): Lugar {
