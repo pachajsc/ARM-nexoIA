@@ -513,7 +513,6 @@ export default function Panel({
         )}
 
         <FiltrosContactos
-          key={solapa}
           filtros={filtros}
           onChange={setFiltros}
           miembros={miembros}

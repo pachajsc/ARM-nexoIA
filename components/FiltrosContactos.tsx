@@ -1,7 +1,6 @@
 'use client';
 
-import { useState } from 'react';
-import { FILTROS_INICIALES, hayFiltros, type Filtros } from '@/lib/contactos';
+import { FILTROS_INICIALES, type Filtros } from '@/lib/contactos';
 import { ESTADOS, type Miembro } from '@/lib/types';
 
 interface Props {
@@ -17,7 +16,10 @@ interface Props {
   soloProspectos?: boolean;
 }
 
-/** Búsqueda siempre a la vista; el resto de los filtros, detrás del botón "Filtros". */
+/**
+ * Una sola barra de filtros: la búsqueda y los campos en la misma fila, siempre a la vista,
+ * y un único botón para limpiar. En el celular los campos quedan en una fila deslizable.
+ */
 export default function FiltrosContactos({
   filtros: f,
   onChange,
@@ -29,102 +31,117 @@ export default function FiltrosContactos({
 }: Props) {
   const set = <K extends keyof Filtros>(k: K, v: Filtros[K]) => onChange({ ...f, [k]: v });
   const otros = miembros.filter((m) => m.user_id !== userId);
-  const activos = (
-    soloProspectos
-      ? [f.origen]
-      : [f.origen, f.temperatura, f.seguimiento, f.asignado, conEstado ? f.estado : '']
-  ).filter(Boolean).length;
-  const [abiertos, setAbiertos] = useState(activos > 0);
+  const conAsignado = otros.length > 0 && !soloProspectos;
+
+  // Lo que se ve en esta solapa. "Limpiar" solo se activa si algo de esto está puesto.
+  const activos = [
+    f.busqueda.trim(),
+    f.origen,
+    ...(soloProspectos ? [] : [f.temperatura, f.seguimiento, conAsignado ? f.asignado : '']),
+    conEstado ? f.estado : '',
+  ].filter(Boolean).length;
+
+  const clase = (v: string) => (v ? 'filtro-campo con-valor' : 'filtro-campo');
 
   return (
     <div className="filtros" role="search">
       <input
         type="search"
         className="filtro-busqueda"
-        placeholder={soloProspectos ? 'Buscar por nombre, teléfono, rubro o zona…' : 'Buscar por nombre, teléfono o interés…'}
+        placeholder={soloProspectos ? 'Buscar nombre, teléfono, rubro o zona' : 'Buscar nombre, teléfono o interés'}
         aria-label="Buscar"
         value={f.busqueda}
         onChange={(e) => set('busqueda', e.target.value)}
       />
-      <button
-        type="button"
-        className={`sec boton-filtros${activos ? ' con-filtros' : ''}`}
-        aria-expanded={abiertos}
-        onClick={() => setAbiertos((a) => !a)}
-      >
-        Filtros{activos ? ` (${activos})` : ''}
-      </button>
-      {hayFiltros(f) && (
-        <button type="button" className="sec" onClick={() => onChange(FILTROS_INICIALES)}>
-          Limpiar
-        </button>
-      )}
 
-      {abiertos && (
-        <div className="filtros-extra">
-          <select aria-label="Filtrar por origen" value={f.origen} onChange={(e) => set('origen', e.target.value)}>
-            <option value="">Todos los orígenes</option>
-            {origenes.map((o) => (
-              <option key={o} value={o}>
-                {o}
+      <div className="filtros-campos">
+        <select
+          className={clase(f.origen)}
+          aria-label="Filtrar por origen"
+          value={f.origen}
+          onChange={(e) => set('origen', e.target.value)}
+        >
+          <option value="">Origen: todos</option>
+          {origenes.map((o) => (
+            <option key={o} value={o}>
+              {o}
+            </option>
+          ))}
+          <option value="sin">Sin origen</option>
+        </select>
+
+        {!soloProspectos && (
+          <>
+            <select
+              className={clase(f.temperatura)}
+              aria-label="Filtrar por temperatura"
+              value={f.temperatura}
+              onChange={(e) => set('temperatura', e.target.value as Filtros['temperatura'])}
+            >
+              <option value="">Temperatura: todas</option>
+              <option value="caliente">Calientes</option>
+              <option value="tibio">Tibios</option>
+              <option value="frio">Fríos</option>
+            </select>
+            <select
+              className={clase(f.seguimiento)}
+              aria-label="Filtrar por seguimiento"
+              value={f.seguimiento}
+              onChange={(e) => set('seguimiento', e.target.value as Filtros['seguimiento'])}
+            >
+              <option value="">Seguimiento: todos</option>
+              <option value="vencidos">Vencidos</option>
+              <option value="hoy">Para hoy</option>
+              <option value="semana">Próximos 7 días</option>
+              <option value="pendientes">Pendientes</option>
+              <option value="reaparecieron">Volvieron a escribir</option>
+            </select>
+          </>
+        )}
+
+        {conAsignado && (
+          <select
+            className={clase(f.asignado)}
+            aria-label="Filtrar por asignado"
+            value={f.asignado}
+            onChange={(e) => set('asignado', e.target.value)}
+          >
+            <option value="">Asignado: todos</option>
+            <option value="yo">Asignados a mí</option>
+            <option value="sin">Sin asignar</option>
+            {otros.map((m) => (
+              <option key={m.user_id} value={m.user_id}>
+                {m.email}
               </option>
             ))}
-            <option value="sin">Sin origen</option>
           </select>
-          {!soloProspectos && (
-            <>
-              <select
-                aria-label="Filtrar por temperatura"
-                value={f.temperatura}
-                onChange={(e) => set('temperatura', e.target.value as Filtros['temperatura'])}
-              >
-                <option value="">Todas las temperaturas</option>
-                <option value="caliente">Calientes</option>
-                <option value="tibio">Tibios</option>
-                <option value="frio">Fríos</option>
-              </select>
-              <select
-                aria-label="Filtrar por seguimiento"
-                value={f.seguimiento}
-                onChange={(e) => set('seguimiento', e.target.value as Filtros['seguimiento'])}
-              >
-                <option value="">Todos los seguimientos</option>
-                <option value="vencidos">Vencidos</option>
-                <option value="hoy">Para hoy</option>
-                <option value="semana">Próximos 7 días</option>
-                <option value="pendientes">Pendientes</option>
-                <option value="reaparecieron">Volvieron a escribir</option>
-              </select>
-            </>
-          )}
-          {otros.length > 0 && !soloProspectos && (
-            <select aria-label="Filtrar por asignado" value={f.asignado} onChange={(e) => set('asignado', e.target.value)}>
-              <option value="">Todos los asignados</option>
-              <option value="yo">Asignados a mí</option>
-              <option value="sin">Sin asignar</option>
-              {otros.map((m) => (
-                <option key={m.user_id} value={m.user_id}>
-                  {m.email}
-                </option>
-              ))}
-            </select>
-          )}
-          {conEstado && (
-            <select
-              aria-label="Filtrar por estado"
-              value={f.estado}
-              onChange={(e) => set('estado', e.target.value as Filtros['estado'])}
-            >
-              <option value="">Todos los estados</option>
-              {ESTADOS.map((e) => (
-                <option key={e} value={e}>
-                  {e}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-      )}
+        )}
+
+        {conEstado && (
+          <select
+            className={clase(f.estado)}
+            aria-label="Filtrar por estado"
+            value={f.estado}
+            onChange={(e) => set('estado', e.target.value as Filtros['estado'])}
+          >
+            <option value="">Estado: todos</option>
+            {ESTADOS.map((e) => (
+              <option key={e} value={e}>
+                {e}
+              </option>
+            ))}
+          </select>
+        )}
+
+        <button
+          type="button"
+          className="sec filtros-limpiar"
+          disabled={activos === 0}
+          onClick={() => onChange(FILTROS_INICIALES)}
+        >
+          Limpiar{activos ? ` (${activos})` : ''}
+        </button>
+      </div>
     </div>
   );
 }

@@ -90,7 +90,7 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
   o rubro, resumen IA, pastillas destacadas (Volvió a escribir, Seguimiento vencido / Seguir hoy, valor), origen y cuándo.
   En "Por contactar": WhatsApp, "Ya le escribí" y el primer mensaje con "Copiar" (`CopiarMensaje`).
 - Cada etapa tiene su color (`.et-*` en globals.css). Celular (< 900 px): pestañas con una etapa por vez; se mueve con "⋯".
-- Filtros: búsqueda a la vista y el resto detrás de "Filtros". En Prospección solo búsqueda y origen.
+- Filtros: una sola barra por solapa, búsqueda y campos en la misma fila (en celular, campos en fila deslizable) y un solo botón "Limpiar". El campo con valor queda resaltado. En Prospección solo búsqueda y origen.
 - Celular primero (≤ 640 px): Leads y Prospección como barra fija abajo (estilo app), indicadores en una fila
   que se desliza, botones de la barra solo con ícono (`components/Iconos.tsx`) y campos de 16 px para que iPhone no haga zoom.
 - Marca: ícono N (`/icons/icon-192.png`) en la barra y en el login, línea con el degradado verde → violeta.
