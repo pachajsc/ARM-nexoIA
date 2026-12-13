@@ -475,6 +475,14 @@ button.card-mensaje-texto:focus-visible { outline: 2px solid var(--acc); outline
 .card-mensaje-pie { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
 .card-mensaje-aviso { font-size: 12px; color: var(--acc-fuerte); margin-right: auto; }
 .card-mensaje-aviso.error { color: var(--hot); }
+/* Abrir WhatsApp con el primer mensaje ya escrito */
+.card-mensaje-pie .boton-wa.mini { padding: 6px 12px; font-size: 13px; gap: 6px; }
+.card-mensaje-pie .boton-wa.mini:hover { opacity: .9; }
+@media (max-width: 640px) {
+  .card-mensaje-pie { flex-wrap: wrap; }
+  .card-mensaje-pie .card-mensaje-aviso { flex-basis: 100%; }
+  .card-mensaje-pie .sec.mini, .card-mensaje-pie .boton-wa.mini { flex: 1 1 0; justify-content: center; min-height: 44px; }
+}
 
 /* Etiqueta de origen */
 .chip.origen { color: var(--txt); box-shadow: inset 0 0 0 1px var(--line); }

@@ -116,11 +116,11 @@ export default function TarjetaEmbudo({
         )}
       </button>
 
-      {!overlay && mensaje && <CopiarMensaje texto={mensaje} />}
+      {!overlay && mensaje && <CopiarMensaje texto={mensaje} telefono={tel} />}
 
-      {!overlay && i.tipo === 'prospecto' && (tel || i.lugar === 'Por contactar' || sinFicha) && (
+      {!overlay && i.tipo === 'prospecto' && ((tel && !mensaje) || i.lugar === 'Por contactar' || sinFicha) && (
         <div className="card-acciones">
-          {tel && (
+          {tel && !mensaje && (
             <a className="tel" href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">
               WhatsApp
             </a>

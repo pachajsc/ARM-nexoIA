@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { IconoMensaje } from './Iconos';
 
 /** Copia texto al portapapeles. Si la API moderna no está (o falla), usa un textarea oculto. */
 async function copiar(texto: string): Promise<boolean> {
@@ -28,8 +29,19 @@ async function copiar(texto: string): Promise<boolean> {
   }
 }
 
-/** Primer mensaje del prospecto, con botón para copiarlo y mandarlo a mano por WhatsApp. */
-export default function CopiarMensaje({ texto }: { texto: string }) {
+/** Número para wa.me: solo dígitos; un número argentino de 10 dígitos se completa con 549. */
+function numeroWa(telefono: string): string {
+  const d = telefono.replace(/\D/g, '');
+  return d.length === 10 ? `549${d}` : d;
+}
+
+/**
+ * Primer mensaje del prospecto: se puede copiar o abrir WhatsApp con el mensaje ya escrito
+ * (wa.me/{número}?text=…). El envío lo hace la persona desde su WhatsApp.
+ */
+export default function CopiarMensaje({ texto, telefono }: { texto: string; telefono?: string }) {
+  const wa = telefono ? numeroWa(telefono) : '';
+  const hrefWa = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : null;
   const [abierto, setAbierto] = useState(false);
   const [aviso, setAviso] = useState<'copiado' | 'error' | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,6 +77,11 @@ export default function CopiarMensaje({ texto }: { texto: string }) {
         <button type="button" className="sec mini" onClick={alCopiar}>
           Copiar
         </button>
+        {hrefWa && (
+          <a className="boton-wa mini" href={hrefWa} target="_blank" rel="noreferrer">
+            <IconoMensaje size={16} /> Enviar por WhatsApp
+          </a>
+        )}
       </div>
     </div>
   );

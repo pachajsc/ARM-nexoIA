@@ -94,6 +94,7 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 - Celular primero (≤ 640 px): Leads y Prospección como barra fija abajo (estilo app), indicadores en una fila
   que se desliza, botones de la barra solo con ícono (`components/Iconos.tsx`) y campos de 16 px para que iPhone no haga zoom.
 - Íconos: SVG de línea propios en el estilo de Lucide (`components/Iconos.tsx`, sin librería). No usar emojis en la interfaz.
+- Primer mensaje del prospecto (`CopiarMensaje`): botones Copiar y "Enviar por WhatsApp" (abre wa.me con el texto ya escrito; un número de 10 dígitos se completa con 549).
 - Marca: ícono N (`/icons/icon-192.png`) en la barra y en el login, línea con el degradado verde → violeta.
 - Modo claro / oscuro: interruptor con sol y luna en la barra (`TemaToggle`, usa el componente reutilizable `Switch`, role=switch), guardado en localStorage; el script de `lib/tema.ts`
   lo aplica antes de pintar. Los colores van como variables en `:root` y `:root[data-tema='claro']`.
