@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { IconoSalir } from './Iconos';
 
 export default function SalirButton({ email }: { email: string }) {
   const router = useRouter();
@@ -13,8 +14,9 @@ export default function SalirButton({ email }: { email: string }) {
   }
 
   return (
-    <button className="sec" onClick={salir} title={email}>
-      Salir
+    <button className="sec boton-icono" onClick={salir} title={`Salir (${email})`} aria-label="Salir">
+      <IconoSalir />
+      <span className="boton-texto">Salir</span>
     </button>
   );
 }

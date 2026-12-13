@@ -13,6 +13,8 @@
   --acc-txt: #000d05;    /* texto sobre el verde */
   --acc-fuerte: #2ee08a; /* verde para texto sobre fondo */
   --acc2: #7f67ff;       /* violeta NexoIA */
+  --acc2-txt: #a896ff;   /* violeta para texto sobre fondo */
+  --tinte: 16%;          /* fondo de las pastillas */
   --glow: rgba(0, 198, 109, .25);
   --grad: linear-gradient(100deg, var(--acc) 0%, var(--acc2) 100%);
   --hot: #ff5c5b;
@@ -44,13 +46,15 @@
   --res: #334155;
   --acc: #00b061;
   --acc-txt: #00140a;
-  --acc-fuerte: #00794a;
+  --acc-fuerte: #006b41;
   --acc2: #6247e8;
+  --acc2-txt: #5a3fe0;
+  --tinte: 12%;
   --glow: rgba(0, 176, 97, .20);
-  --hot: #c92a2a;
-  --warm: #9a6400;
+  --hot: #b42323;
+  --warm: #8a5a00;
   --cold: #1864ab;
-  --ok: #00794a;
+  --ok: #006b41;
   --topbar: rgba(255, 255, 255, .88);
   --sobre: #e2f6ec;
   --bub-bot: #dcf5e8;
@@ -232,7 +236,7 @@ a.boton:hover { opacity: .9; }
   --tono: var(--mut);
   display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 1.2; padding: 3px 10px;
   border-radius: 99px; font-weight: 700; white-space: nowrap; color: var(--tono);
-  background: color-mix(in srgb, var(--tono) 16%, transparent);
+  background: color-mix(in srgb, var(--tono) var(--tinte), transparent);
   border: 1px solid color-mix(in srgb, var(--tono) 45%, transparent);
 }
 .pill.caliente, .pill.vencido { --tono: var(--hot); }
@@ -593,11 +597,10 @@ button.peligro:hover:not(:disabled) { background: #f14d4c1f; }
 }
 .solapas button.activa .solapa-cuenta { background: var(--acc); color: var(--acc-txt); }
 .solapa-aviso {
-  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; color: var(--acc2);
-  background: color-mix(in srgb, var(--acc2) 16%, transparent);
+  font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; color: var(--acc2-txt);
+  background: color-mix(in srgb, var(--acc2) var(--tinte), transparent);
   border: 1px solid color-mix(in srgb, var(--acc2) 45%, transparent);
 }
-:root[data-tema='claro'] .solapa-aviso { color: var(--acc2); }
 
 /* Resumen arriba de Leads: más compacto */
 .kpis { padding: 0 20px 12px; }
@@ -645,4 +648,101 @@ button.peligro:hover:not(:disabled) { background: #f14d4c1f; }
   .solapas button { padding: 10px 10px 9px; font-size: 14px; }
   .kpis { padding: 0 14px 10px; }
   .tema-toggle .tema-texto { display: none; }
+}
+
+/* ---------- Diseño 3: marca NexoIA y celular primero ---------- */
+:root { --r-card: 14px; --r-col: 16px; --barra-movil: 66px; }
+
+/* Barra superior con la marca y una línea en el degradado verde → violeta */
+.topbar { justify-content: flex-start; gap: 12px; }
+.topbar::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px;
+  background: var(--grad); opacity: .6; pointer-events: none;
+}
+.marca { width: 36px; height: 36px; border-radius: 10px; flex: none; box-shadow: 0 6px 18px -6px var(--glow); }
+.marca-grande { width: 56px; height: 56px; border-radius: 16px; margin-bottom: 6px; }
+.topbar-titulo { flex: 1 1 auto; }
+.topbar-titulo .logo { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.topbar h1, .selector-negocio select { font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.topbar-actions { gap: 6px; }
+.boton-icono { display: inline-flex; align-items: center; gap: 6px; }
+.boton-icono svg { width: 18px; height: 18px; flex: none; }
+
+/* Solapas en escritorio: subrayado con el degradado de la marca */
+.solapas button.activa {
+  border-bottom-color: transparent;
+  background: linear-gradient(90deg, var(--acc), var(--acc2)) bottom / 100% 3px no-repeat;
+}
+.solapa-icono { width: 18px; height: 18px; flex: none; }
+.solapas button.activa .solapa-icono { color: var(--acc-fuerte); }
+
+/* Búsqueda con lupa */
+input.filtro-busqueda {
+  padding-left: 38px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a94a3' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: 12px 50%; background-size: 16px;
+}
+
+/* Columnas y tarjetas: más aire y jerarquía */
+.col { border-radius: var(--r-col); padding: 12px; }
+.card { border-radius: var(--r-card); }
+.card-main { border-radius: var(--r-card); padding: 14px 44px 12px 14px; }
+.name { font-size: 15px; letter-spacing: -.01em; line-height: 1.3; }
+.meta { font-size: 13px; margin-top: 4px; }
+.res { margin-top: 6px; }
+.card-pie { margin-top: 10px; }
+
+/* ---------- Celular: solapas abajo, como una app ---------- */
+@media (max-width: 640px) {
+  .app { padding-bottom: calc(var(--barra-movil) + env(safe-area-inset-bottom)); }
+  .topbar { padding: 10px 14px; gap: 10px; }
+  .marca { width: 32px; height: 32px; border-radius: 9px; }
+  .topbar h1, .selector-negocio select { font-size: 17px; }
+  .topbar-titulo { min-width: 0; }
+  .topbar-titulo h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-actions .hint { flex-basis: 100%; text-align: right; }
+  .boton-icono { width: 40px; height: 40px; padding: 0; justify-content: center; }
+  .boton-icono .boton-texto { display: none; }
+
+  .solapas {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; margin: 0;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom));
+    background: var(--topbar); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border-top: 1px solid var(--line); border-bottom: 0; overflow: visible;
+  }
+  .solapas button {
+    position: relative; flex-direction: column; justify-content: center; gap: 2px; min-height: 52px;
+    padding: 6px 4px; margin: 0; border: 0; border-radius: 12px; font-size: 12px; font-weight: 700;
+  }
+  .solapas button.activa { background: color-mix(in srgb, var(--acc) var(--tinte), transparent); }
+  .solapa-icono { width: 22px; height: 22px; }
+  .solapa-cuenta { position: absolute; top: 4px; left: calc(50% + 10px); font-size: 10px; padding: 1px 6px; }
+  .solapa-aviso {
+    position: absolute; top: 4px; right: calc(50% + 10px); font-size: 10px; padding: 1px 6px;
+    background: var(--acc2); color: #fff; border-color: transparent;
+  }
+  .solapa-aviso-texto { display: none; }
+
+  .toasts { bottom: calc(var(--barra-movil) + 12px + env(safe-area-inset-bottom)); }
+
+  /* Indicadores: una fila que se desliza, en vez de ocupar media pantalla */
+  .kpis {
+    display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+    padding: 12px 14px 10px;
+  }
+  .kpis::-webkit-scrollbar { display: none; }
+  .kpi { flex: 0 0 auto; min-width: 128px; padding: 10px 12px; scroll-snap-align: start; }
+  .kpi b { font-size: 20px; }
+
+  /* Etapas: pestañas que se deslizan si no entran */
+  .embudo-tabs { overflow-x: auto; scrollbar-width: none; }
+  .embudo-tabs::-webkit-scrollbar { display: none; }
+  .embudo-tabs button { flex: 1 0 auto; min-width: 96px; min-height: 52px; font-size: 13px; }
+
+  .card-main { padding: 14px 46px 12px 14px; }
+  .mover-btn { width: 38px; height: 38px; }
+  .card-acciones { gap: 10px; }
+  .card-acciones button, .card-acciones a { min-height: 38px; display: inline-flex; align-items: center; }
+  input:not([type='checkbox']):not([type='radio']), select { min-height: 44px; font-size: 16px; } /* 16px evita el zoom automático de iPhone */
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
 import { createClient } from '@/lib/supabase/client';
 import {
   FILTROS_INICIALES,
@@ -41,6 +42,7 @@ import DialogoMotivo from './DialogoMotivo';
 import Embudo from './Embudo';
 import FiltrosContactos from './FiltrosContactos';
 import GrillaContactos from './GrillaContactos';
+import { IconoLeads, IconoProspeccion } from './Iconos';
 import KpisPanel from './KpisPanel';
 import PushToggle from './PushToggle';
 import SalirButton from './SalirButton';
@@ -451,6 +453,7 @@ export default function Panel({
   return (
     <div className="app">
       <header className="topbar">
+        <Image className="marca" src="/icons/icon-192.png" alt="" width={36} height={36} priority />
         <div className="topbar-titulo">
           <small className="logo">
             Nexo<span className="grad">IA</span> CRM
@@ -474,7 +477,9 @@ export default function Panel({
           className={solapa === 'leads' ? 'activa' : undefined}
           onClick={() => cambiarSolapa('leads')}
         >
-          Leads <span className="solapa-cuenta">{cuentaLeads}</span>
+          <IconoLeads className="solapa-icono" />
+          <span className="solapa-nombre">Leads</span>
+          <span className="solapa-cuenta">{cuentaLeads}</span>
         </button>
         <button
           type="button"
@@ -485,10 +490,13 @@ export default function Panel({
           className={solapa === 'prospeccion' ? 'activa' : undefined}
           onClick={() => cambiarSolapa('prospeccion')}
         >
-          Prospección <span className="solapa-cuenta">{cuentaProspeccion}</span>
+          <IconoProspeccion className="solapa-icono" />
+          <span className="solapa-nombre">Prospección</span>
+          <span className="solapa-cuenta">{cuentaProspeccion}</span>
           {respondieron > 0 && (
             <span className="solapa-aviso" title="Prospectos que contestaron y esperan que abras su ficha">
-              {respondieron} {respondieron === 1 ? 'respondió' : 'respondieron'}
+              {respondieron}
+              <span className="solapa-aviso-texto"> {respondieron === 1 ? 'respondió' : 'respondieron'}</span>
             </span>
           )}
         </button>

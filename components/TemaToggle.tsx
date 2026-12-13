@@ -33,13 +33,13 @@ export default function TemaToggle() {
   return (
     <button
       type="button"
-      className="sec tema-toggle"
+      className="sec boton-icono tema-toggle"
       onClick={cambiar}
       aria-label={aClaro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
       title={aClaro ? 'Modo claro' : 'Modo oscuro'}
     >
       <span aria-hidden="true">{aClaro ? '☀️' : '🌙'}</span>
-      <span className="tema-texto">{aClaro ? 'Claro' : 'Oscuro'}</span>
+      <span className="boton-texto">{aClaro ? 'Claro' : 'Oscuro'}</span>
     </button>
   );
 }

@@ -82,10 +82,14 @@ export default function PushToggle() {
     );
   if (estado === 'bloqueado') return <span className="hint">🔕 Avisos bloqueados en el navegador</span>;
   return estado === 'on' ? (
-    <button className="sec" onClick={desactivar}>
-      🔔 Avisos activos
+    <button className="sec boton-icono" onClick={desactivar} aria-label="Avisos activos: tocá para apagarlos">
+      <span aria-hidden="true">🔔</span>
+      <span className="boton-texto">Avisos activos</span>
     </button>
   ) : (
-    <button onClick={activar}>🔔 Activar avisos</button>
+    <button className="boton-icono" onClick={activar} aria-label="Activar avisos">
+      <span aria-hidden="true">🔔</span>
+      <span className="boton-texto">Activar avisos</span>
+    </button>
   );
 }

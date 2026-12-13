@@ -91,6 +91,9 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
   En "Por contactar": WhatsApp, "Ya le escribí" y el primer mensaje con "Copiar" (`CopiarMensaje`).
 - Cada etapa tiene su color (`.et-*` en globals.css). Celular (< 900 px): pestañas con una etapa por vez; se mueve con "⋯".
 - Filtros: búsqueda a la vista y el resto detrás de "Filtros". En Prospección solo búsqueda y origen.
+- Celular primero (≤ 640 px): Leads y Prospección como barra fija abajo (estilo app), indicadores en una fila
+  que se desliza, botones de la barra solo con ícono (`components/Iconos.tsx`) y campos de 16 px para que iPhone no haga zoom.
+- Marca: ícono N (`/icons/icon-192.png`) en la barra y en el login, línea con el degradado verde → violeta.
 - Modo claro / oscuro: botón en la barra (`TemaToggle`), guardado en localStorage; el script de `lib/tema.ts`
   lo aplica antes de pintar. Los colores van como variables en `:root` y `:root[data-tema='claro']`.
 - Ficha: arriba WhatsApp, "Qué pidió" (resumen IA), próximo paso, Etapa y Notas; el resto en "Más datos".

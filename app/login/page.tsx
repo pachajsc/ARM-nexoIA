@@ -1,5 +1,6 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -34,6 +35,7 @@ export default function LoginPage() {
     <main className="login">
       <form onSubmit={entrar} className="login-card">
         <div className="brand">
+          <Image className="marca marca-grande" src="/icons/icon-192.png" alt="" width={56} height={56} priority />
           <h1 className="logo">
             Nexo<span className="grad">IA</span>
             <small>CRM</small>
