@@ -13,6 +13,7 @@ import { dinero, fechaCorta, relativo } from '@/lib/format';
 import { lugarDeContacto, type Lugar } from '@/lib/embudo';
 import { TEMP_LABEL, type Contacto } from '@/lib/types';
 import OrigenChip from './OrigenChip';
+import { IconoOrden, IconoReloj } from './Iconos';
 
 const POR_PAGINA = 50;
 const ETAPAS_LEAD: Lugar[] = ['Respondió', 'Interesado', 'Cliente', 'Descartado'];
@@ -78,8 +79,8 @@ export default function GrillaContactos({ contactos, ahora, emailDe, onAbrir, on
                 >
                   <button type="button" className="th-orden" onClick={() => ordenarPor(col)}>
                     {texto}
-                    <span aria-hidden="true" className="flecha">
-                      {activa ? (orden.dir === 'asc' ? '▲' : '▼') : '↕'}
+                    <span className="flecha">
+                      <IconoOrden size={14} dir={activa ? orden.dir : undefined} />
                     </span>
                   </button>
                 </th>
@@ -143,7 +144,9 @@ export default function GrillaContactos({ contactos, ahora, emailDe, onAbrir, on
                 <td data-label="Origen">{c.origen ? <OrigenChip origen={c.origen} /> : '—'}</td>
                 <td data-label="Asignado">{c.asignado_a ? nombreCorto(emailDe.get(c.asignado_a)) : '—'}</td>
                 <td data-label="Seguimiento">
-                  {seg ? <span className={`chip seg ${seg}`}>⏰ {fechaCorta(c.seguimiento_at)}</span> : '—'}
+                  {seg ? <span className={`chip seg ${seg}`}>
+                      <IconoReloj size={13} /> {fechaCorta(c.seguimiento_at)}
+                    </span> : '—'}
                 </td>
                 <td data-label="Valor" className="num">
                   {dinero(c.valor, c.moneda)}

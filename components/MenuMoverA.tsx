@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { ESTADOS, type Estado } from '@/lib/types';
+import { IconoMas } from './Iconos';
 
 interface Props<T extends string> {
   nombre: string;
@@ -76,7 +77,7 @@ export default function MenuMoverA<T extends string = Estado>({
         title="Mover a…"
         onClick={() => setAbierto((a) => !a)}
       >
-        ⋯
+        <IconoMas size={18} />
       </button>
       {abierto && (
         <ul className="menu" role="menu" id={menuId} aria-label="Mover a…">

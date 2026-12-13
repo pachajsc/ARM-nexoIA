@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { CLAVE_TEMA, COLOR_BARRA, type Tema } from '@/lib/tema';
+import { IconoLuna, IconoSol } from './Iconos';
 
 function aplicar(t: Tema) {
   document.documentElement.dataset.tema = t;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', COLOR_BARRA[t]);
 }
 
-/** Botón para cambiar entre modo claro y oscuro. Queda guardado en este dispositivo. */
+/** Interruptor de modo claro / oscuro (sol a la izquierda, luna a la derecha). Queda guardado en este dispositivo. */
 export default function TemaToggle() {
   const [tema, setTema] = useState<Tema | null>(null);
 
@@ -29,17 +30,23 @@ export default function TemaToggle() {
     }
   }
 
-  const aClaro = tema !== 'claro';
+  const oscuro = tema !== 'claro';
   return (
     <button
       type="button"
-      className="sec boton-icono tema-toggle"
+      role="switch"
+      aria-checked={oscuro}
+      aria-label="Modo oscuro"
+      title={oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}
+      className={`tema-switch${oscuro ? ' es-oscuro' : ''}`}
       onClick={cambiar}
-      aria-label={aClaro ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-      title={aClaro ? 'Modo claro' : 'Modo oscuro'}
+      suppressHydrationWarning
     >
-      <span aria-hidden="true">{aClaro ? '☀️' : '🌙'}</span>
-      <span className="boton-texto">{aClaro ? 'Claro' : 'Oscuro'}</span>
+      <span className="tema-switch-pista">
+        <IconoSol size={14} className="tema-switch-sol" />
+        <IconoLuna size={14} className="tema-switch-luna" />
+        <span className="tema-switch-perilla" />
+      </span>
     </button>
   );
 }

@@ -1,23 +1,39 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { autorActividad, describirActividad } from '@/lib/contactos';
 import { fecha, relativo } from '@/lib/format';
 import type { Actividad, Contacto, TipoActividad } from '@/lib/types';
 import type { Avisar } from './Toast';
+import {
+  IconoDestello,
+  IconoDinero,
+  IconoFlecha,
+  IconoMensaje,
+  IconoNota,
+  IconoReloj,
+  IconoTelefono,
+  IconoTermometro,
+  IconoUsuario,
+} from './Iconos';
 
-const ICONO: Record<TipoActividad, string> = {
-  creado: '✨',
-  estado: '➡️',
-  temperatura: '🌡️',
-  nota: '📝',
-  seguimiento: '⏰',
-  asignado: '👤',
-  valor: '💰',
-  llamada: '📞',
-  comentario: '💬',
+const ICONO: Record<TipoActividad, (p: { size?: number }) => ReactElement> = {
+  creado: IconoDestello,
+  estado: IconoFlecha,
+  temperatura: IconoTermometro,
+  nota: IconoNota,
+  seguimiento: IconoReloj,
+  asignado: IconoUsuario,
+  valor: IconoDinero,
+  llamada: IconoTelefono,
+  comentario: IconoMensaje,
 };
+
+function IconoActividad({ tipo }: { tipo: TipoActividad }) {
+  const I = ICONO[tipo];
+  return I ? <I size={16} /> : <>•</>;
+}
 
 interface Props {
   contacto: Contacto;
@@ -97,7 +113,8 @@ export default function FichaActividad({ contacto: c, supabase, userId, emailDe,
           {(['llamada', 'comentario'] as const).map((t) => (
             <label key={t} className={tipo === t ? 'activo' : undefined}>
               <input type="radio" name="tipo-actividad" value={t} checked={tipo === t} onChange={() => setTipo(t)} />
-              {t === 'llamada' ? '📞 Llamada' : '💬 Comentario'}
+              {t === 'llamada' ? <IconoTelefono size={16} /> : <IconoMensaje size={16} />}
+              {t === 'llamada' ? 'Llamada' : 'Comentario'}
             </label>
           ))}
         </div>
@@ -123,7 +140,7 @@ export default function FichaActividad({ contacto: c, supabase, userId, emailDe,
           {actividades.map((a) => (
             <li key={a.id} className={`t-${a.tipo}`}>
               <span className="icono" aria-hidden="true">
-                {ICONO[a.tipo] ?? '•'}
+                <IconoActividad tipo={a.tipo} />
               </span>
               <div>
                 <p>{describirActividad(a, emailDe)}</p>

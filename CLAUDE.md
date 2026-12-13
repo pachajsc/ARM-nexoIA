@@ -93,8 +93,9 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
 - Filtros: una sola barra por solapa, búsqueda y campos en la misma fila (en celular, campos en fila deslizable) y un solo botón "Limpiar". El campo con valor queda resaltado. En Prospección solo búsqueda y origen.
 - Celular primero (≤ 640 px): Leads y Prospección como barra fija abajo (estilo app), indicadores en una fila
   que se desliza, botones de la barra solo con ícono (`components/Iconos.tsx`) y campos de 16 px para que iPhone no haga zoom.
+- Íconos: SVG de línea propios en el estilo de Lucide (`components/Iconos.tsx`, sin librería). No usar emojis en la interfaz.
 - Marca: ícono N (`/icons/icon-192.png`) en la barra y en el login, línea con el degradado verde → violeta.
-- Modo claro / oscuro: botón en la barra (`TemaToggle`), guardado en localStorage; el script de `lib/tema.ts`
+- Modo claro / oscuro: interruptor con sol y luna en la barra (`TemaToggle`, role=switch), guardado en localStorage; el script de `lib/tema.ts`
   lo aplica antes de pintar. Los colores van como variables en `:root` y `:root[data-tema='claro']`.
 - Ficha: arriba WhatsApp, "Qué pidió" (resumen IA), próximo paso, Etapa y Notas; el resto en "Más datos".
 - Origen: chip en la tarjeta (`OrigenChip`), columna en la grilla y filtro "Todos los orígenes".

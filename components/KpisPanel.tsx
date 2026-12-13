@@ -1,5 +1,6 @@
 import { dinero } from '@/lib/format';
 import type { Kpis } from '@/lib/contactos';
+import { IconoLlama } from './Iconos';
 
 export default function KpisPanel({ kpis }: { kpis: Kpis }) {
   return (
@@ -10,7 +11,9 @@ export default function KpisPanel({ kpis }: { kpis: Kpis }) {
       </div>
       <div className="kpi">
         <b>{kpis.calientes}</b>
-        <span>🔥 Calientes</span>
+        <span className="kpi-label">
+          <IconoLlama size={14} className="ico-caliente" /> Calientes
+        </span>
       </div>
       <div className={`kpi${kpis.seguimientosHoy ? ' alerta' : ''}`}>
         <b>{kpis.seguimientosHoy}</b>

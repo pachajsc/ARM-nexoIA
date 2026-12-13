@@ -650,14 +650,57 @@ button.peligro:hover:not(:disabled) { background: #f14d4c1f; }
 .card:hover { border-color: var(--acc); }
 .card[data-temp]:hover { border-left-color: var(--acc); }
 
-/* Botón de tema */
-.tema-toggle { display: inline-flex; align-items: center; gap: 6px; }
+/* Interruptor de tema: sol / luna */
+button.tema-switch {
+  background: transparent; border: 0; padding: 4px; border-radius: 99px; color: var(--mut);
+  display: inline-flex; align-items: center; flex: none;
+}
+button.tema-switch:hover { opacity: 1; }
+button.tema-switch:active { transform: none; }
+button.tema-switch:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.tema-switch-pista {
+  position: relative; display: block; width: 60px; height: 32px; border-radius: 99px;
+  background: var(--sec); border: 1px solid var(--campo);
+  transition: background .25s var(--ease), border-color .25s var(--ease);
+}
+.tema-switch.es-oscuro .tema-switch-pista {
+  background: color-mix(in srgb, var(--acc2) 22%, var(--sec));
+  border-color: color-mix(in srgb, var(--acc2) 45%, transparent);
+}
+.tema-switch-perilla {
+  position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--card); box-shadow: 0 1px 3px rgba(0, 0, 0, .3);
+  transition: transform .25s var(--ease);
+}
+.tema-switch.es-oscuro .tema-switch-perilla { transform: translateX(28px); }
+.tema-switch-pista .ico {
+  position: absolute; top: 8px; z-index: 1; transition: color .25s var(--ease), opacity .25s var(--ease);
+}
+.tema-switch-sol { left: 8px; color: var(--warm); }
+.tema-switch-luna { right: 8px; color: var(--mut); opacity: .7; }
+.tema-switch.es-oscuro .tema-switch-sol { color: var(--mut); opacity: .7; }
+.tema-switch.es-oscuro .tema-switch-luna { color: var(--acc2-txt); opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .tema-switch-perilla, .tema-switch-pista, .tema-switch-pista .ico { transition: none; }
+}
+
+/* Íconos de línea */
+.ico { flex: none; vertical-align: -0.15em; }
+.hint .ico { vertical-align: -3px; margin-right: 2px; }
+.kpi-label { display: inline-flex; align-items: center; gap: 4px; }
+.ico-caliente { color: var(--hot); }
+.ico-logro { color: var(--acc-fuerte); vertical-align: -4px; }
+a.boton { display: inline-flex; align-items: center; gap: 6px; }
+.mover-btn { display: inline-flex; align-items: center; justify-content: center; }
+.th-orden .flecha { display: inline-flex; font-size: inherit; }
+.lista-plegada button.plegar { align-items: center; }
+.lista-plegada button.plegar small { margin-left: 22px; }
+.segmentado label { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 
 @media (max-width: 640px) {
   .solapas { padding: 0 14px; margin-bottom: 12px; }
   .solapas button { padding: 10px 10px 9px; font-size: 14px; }
   .kpis { padding: 0 14px 10px; }
-  .tema-toggle .tema-texto { display: none; }
 }
 
 /* ---------- Diseño 3: marca NexoIA y celular primero ---------- */

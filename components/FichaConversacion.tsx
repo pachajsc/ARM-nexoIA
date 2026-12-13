@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { fecha } from '@/lib/format';
 import type { Contacto, Mensaje } from '@/lib/types';
+import { IconoMensaje } from './Iconos';
 
 const AUTOR: Record<Mensaje['autor'], string> = { cliente: 'Cliente', bot: 'Bot', equipo: 'Equipo' };
 
@@ -81,7 +82,7 @@ export default function FichaConversacion({ contacto: c, supabase, visible }: Pr
       <p className="hint chico">Se guardan los mensajes del cliente. Las respuestas del bot todavía no se registran.</p>
       {tel && (
         <a className="boton" href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">
-          💬 Responder por WhatsApp
+          <IconoMensaje size={18} /> Responder por WhatsApp
         </a>
       )}
     </div>

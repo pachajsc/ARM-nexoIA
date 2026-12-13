@@ -7,6 +7,7 @@ import { TEMP_LABEL } from '@/lib/types';
 import CopiarMensaje from './CopiarMensaje';
 import MenuMoverA from './MenuMoverA';
 import OrigenChip from './OrigenChip';
+import { IconoLlama, IconoReloj, IconoResponder } from './Iconos';
 
 export interface AccionesTarjeta {
   onAbrir: (i: Item) => void;
@@ -89,15 +90,20 @@ export default function TarjetaEmbudo({
       >
         <span className="card-top">
           <span className="name">{nombre}</span>
-          {temp && <span className={`pill ${temp}`}>{TEMP_LABEL[temp]}</span>}
+          {temp && (
+            <span className={`pill ${temp}`}>
+              {temp === 'caliente' && <IconoLlama size={13} />}
+              {TEMP_LABEL[temp]}
+            </span>
+          )}
         </span>
         {detalle && <span className="meta">{detalle}</span>}
         {texto && <span className="res">{texto}</span>}
         {(reaparecio || seg === 'vencido' || seg === 'hoy' || valor) && (
           <span className="card-destacadas">
-            {reaparecio && <span className="pill nuevo">↩ Volvió a escribir</span>}
-            {seg === 'vencido' && <span className="pill vencido">⏰ Seguimiento vencido</span>}
-            {seg === 'hoy' && <span className="pill hoy">⏰ Seguir hoy</span>}
+            {reaparecio && <span className="pill nuevo"><IconoResponder size={13} /> Volvió a escribir</span>}
+            {seg === 'vencido' && <span className="pill vencido"><IconoReloj size={13} /> Seguimiento vencido</span>}
+            {seg === 'hoy' && <span className="pill hoy"><IconoReloj size={13} /> Seguir hoy</span>}
             {valor && <span className="pill valor">{valor}</span>}
           </span>
         )}

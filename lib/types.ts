@@ -1,7 +1,7 @@
 export const ESTADOS = ['Nuevo', 'Contactado', 'En negociación', 'Ganado', 'Perdido'] as const;
 export type Estado = (typeof ESTADOS)[number];
 export type Temperatura = 'caliente' | 'tibio' | 'frio';
-export const TEMP_LABEL: Record<Temperatura, string> = { caliente: '🔥 Caliente', tibio: 'Tibio', frio: 'Frío' };
+export const TEMP_LABEL: Record<Temperatura, string> = { caliente: 'Caliente', tibio: 'Tibio', frio: 'Frío' };
 
 export const MONEDAS = ['ARS', 'USD'] as const;
 export type Moneda = (typeof MONEDAS)[number];

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { IconoCampana, IconoCampanaApagada, IconoCelular } from './Iconos';
 
 type Estado = 'cargando' | 'no-soportado' | 'instalar' | 'off' | 'on' | 'bloqueado';
 
@@ -77,18 +78,20 @@ export default function PushToggle() {
   if (estado === 'instalar')
     return (
       <span className="hint" title="Compartir → Agregar a inicio">
-        📲 Instalá la app para recibir avisos
+        <IconoCelular size={16} /> Instalá la app para recibir avisos
       </span>
     );
-  if (estado === 'bloqueado') return <span className="hint">🔕 Avisos bloqueados en el navegador</span>;
+  if (estado === 'bloqueado') return <span className="hint">
+        <IconoCampanaApagada size={16} /> Avisos bloqueados en el navegador
+      </span>;
   return estado === 'on' ? (
     <button className="sec boton-icono" onClick={desactivar} aria-label="Avisos activos: tocá para apagarlos">
-      <span aria-hidden="true">🔔</span>
+      <IconoCampana />
       <span className="boton-texto">Avisos activos</span>
     </button>
   ) : (
     <button className="boton-icono" onClick={activar} aria-label="Activar avisos">
-      <span aria-hidden="true">🔔</span>
+      <IconoCampana />
       <span className="boton-texto">Activar avisos</span>
     </button>
   );

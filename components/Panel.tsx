@@ -357,7 +357,7 @@ export default function Panel({
         setCierre({ contacto: c });
         return;
       }
-      void actualizar(c.id, { estado }, `${nombre} → ${destino}${destino === 'Cliente' ? ' 🎉' : ''}`);
+      void actualizar(c.id, { estado }, `${nombre} → ${destino}`);
     },
     [actualizar, avisar],
   );
@@ -372,7 +372,7 @@ export default function Panel({
         const id = await pasarALead(p);
         const estado = estadoParaLugar(destino);
         if (id != null && estado) {
-          await actualizar(id, { estado }, `${p.nombre} pasó a Leads: ${destino}${destino === 'Cliente' ? ' 🎉' : ''}`);
+          await actualizar(id, { estado }, `${p.nombre} pasó a Leads: ${destino}`);
         }
         return;
       }

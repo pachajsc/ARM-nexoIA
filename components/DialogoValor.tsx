@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MONEDAS } from '@/lib/types';
+import { IconoTrofeo } from './Iconos';
 
 interface Props {
   nombre: string;
@@ -41,7 +42,9 @@ export default function DialogoValor({ nombre, monedaInicial, onConfirmar, onCan
           onConfirmar(n, moneda);
         }}
       >
-        <h2 id="dialogo-valor-titulo">🎉 ¡{nombre} ganado!</h2>
+        <h2 id="dialogo-valor-titulo">
+          <IconoTrofeo size={22} className="ico-logro" /> ¡{nombre} ganado!
+        </h2>
         <p className="hint">Si querés, cargá el valor de la venta para verlo en “Ganado este mes”.</p>
         <div className="fila-valor">
           <label>

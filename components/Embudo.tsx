@@ -21,6 +21,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { dinero } from '@/lib/format';
 import { nombreItem, ordenarItems, type Item, type Lugar } from '@/lib/embudo';
 import TarjetaEmbudo, { type AccionesTarjeta } from './TarjetaEmbudo';
+import { IconoChevron } from './Iconos';
 
 const POR_COLUMNA = 15;
 
@@ -240,7 +241,7 @@ function Lista({ titulo, ayuda, items, ...comunes }: Comunes & { titulo: string;
   return (
     <section className="lista-plegada" aria-label={`${titulo}: ${items.length}`}>
       <button type="button" className="plegar" aria-expanded={abierta} onClick={() => setAbierta((a) => !a)}>
-        <span aria-hidden="true">{abierta ? '▾' : '▸'}</span> {titulo} <span className="cuenta">{items.length}</span>
+        <IconoChevron size={16} abajo={abierta} /> {titulo} <span className="cuenta">{items.length}</span>
         <small>{ayuda}</small>
       </button>
       {abierta && (

@@ -5,6 +5,7 @@ import { aInputLocal, atajoSeguimiento, desdeInputLocal, fecha } from '@/lib/for
 import { estadoParaLugar, lugarDeContacto, type Lugar } from '@/lib/embudo';
 import { MONEDAS, SEGUIMIENTO_LABEL, type CambiosContacto, type Contacto, type Miembro } from '@/lib/types';
 import { SelectorMotivo } from './DialogoMotivo';
+import { IconoMensaje } from './Iconos';
 
 interface Props {
   contacto: Contacto;
@@ -132,7 +133,7 @@ export default function FichaDatos({ contacto: c, miembros, onGuardar }: Props) 
       <div className="ficha-clave">
         {tel ? (
           <a className="boton-wa" href={`https://wa.me/${tel}`} target="_blank" rel="noreferrer">
-            💬 Escribir por WhatsApp
+            <IconoMensaje size={18} /> Escribir por WhatsApp
           </a>
         ) : (
           <p className="hint">Sin teléfono cargado.</p>
