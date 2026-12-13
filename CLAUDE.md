@@ -95,7 +95,7 @@ NEXT_PUBLIC_VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, NOTIFY_SECRET.
   que se desliza, botones de la barra solo con ícono (`components/Iconos.tsx`) y campos de 16 px para que iPhone no haga zoom.
 - Íconos: SVG de línea propios en el estilo de Lucide (`components/Iconos.tsx`, sin librería). No usar emojis en la interfaz.
 - Marca: ícono N (`/icons/icon-192.png`) en la barra y en el login, línea con el degradado verde → violeta.
-- Modo claro / oscuro: interruptor con sol y luna en la barra (`TemaToggle`, role=switch), guardado en localStorage; el script de `lib/tema.ts`
+- Modo claro / oscuro: interruptor con sol y luna en la barra (`TemaToggle`, usa el componente reutilizable `Switch`, role=switch), guardado en localStorage; el script de `lib/tema.ts`
   lo aplica antes de pintar. Los colores van como variables en `:root` y `:root[data-tema='claro']`.
 - Ficha: arriba WhatsApp, "Qué pidió" (resumen IA), próximo paso, Etapa y Notas; el resto en "Más datos".
 - Origen: chip en la tarjeta (`OrigenChip`), columna en la grilla y filtro "Todos los orígenes".

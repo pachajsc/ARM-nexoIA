@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { CLAVE_TEMA, COLOR_BARRA, type Tema } from '@/lib/tema';
 import { IconoLuna, IconoSol } from './Iconos';
+import Switch from './Switch';
 
 function aplicar(t: Tema) {
   document.documentElement.dataset.tema = t;
@@ -32,21 +33,14 @@ export default function TemaToggle() {
 
   const oscuro = tema !== 'claro';
   return (
-    <button
-      type="button"
-      role="switch"
-      aria-checked={oscuro}
-      aria-label="Modo oscuro"
+    <Switch
+      checked={oscuro}
+      onChange={() => cambiar()}
+      label="Modo oscuro"
       title={oscuro ? 'Pasar a modo claro' : 'Pasar a modo oscuro'}
-      className={`tema-switch${oscuro ? ' es-oscuro' : ''}`}
-      onClick={cambiar}
-      suppressHydrationWarning
-    >
-      <span className="tema-switch-pista">
-        <IconoSol size={14} className="tema-switch-sol" />
-        <IconoLuna size={14} className="tema-switch-luna" />
-        <span className="tema-switch-perilla" />
-      </span>
-    </button>
+      className="tema-switch"
+      iconoApagado={<IconoSol size={14} />}
+      iconoEncendido={<IconoLuna size={14} />}
+    />
   );
 }
