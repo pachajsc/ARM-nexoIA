@@ -770,7 +770,6 @@ input.filtro-busqueda {
   .topbar h1, .selector-negocio select { font-size: 17px; }
   .topbar-titulo { min-width: 0; }
   .topbar-titulo h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .topbar-actions .hint { flex-basis: 100%; text-align: right; }
   .boton-icono { width: 40px; height: 40px; padding: 0; justify-content: center; }
   .boton-icono .boton-texto { display: none; }
 
@@ -815,4 +814,66 @@ input.filtro-busqueda {
   .card-acciones { gap: 10px; }
   .card-acciones button, .card-acciones a { min-height: 38px; display: inline-flex; align-items: center; }
   input:not([type='checkbox']):not([type='radio']), select { min-height: 44px; font-size: 16px; } /* 16px evita el zoom automático de iPhone */
+}
+
+/* Aviso de avisos (instalar / bloqueados): botón con detalle al tocarlo */
+.aviso-info { position: relative; display: inline-flex; }
+.aviso-info-detalle {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 30; width: min(280px, 80vw);
+  display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; font-size: 13px; line-height: 1.4;
+  background: var(--card); color: var(--mut); border: 1px solid var(--line); box-shadow: 0 12px 32px -12px var(--sombra);
+}
+.aviso-info-detalle b { color: var(--txt); font-size: 13px; }
+
+/* ---------- Celular compacto: que el tablero se vea antes ---------- */
+@media (max-width: 640px) {
+  /* Barra superior en una sola fila */
+  .topbar { flex-wrap: nowrap; padding: 8px 12px; gap: 8px; }
+  .marca { width: 30px; height: 30px; }
+  .topbar-titulo { flex: 1 1 auto; min-width: 0; gap: 0; }
+  .topbar-titulo .logo { font-size: 10px; }
+  .topbar h1, .selector-negocio select { font-size: 16px; }
+  .selector-negocio select { max-width: 100%; padding: 2px 26px 2px 8px; min-height: 0; }
+  .topbar-actions { flex: none; flex-wrap: nowrap; gap: 6px; }
+  .boton-icono { width: 36px; height: 36px; border-radius: 10px; }
+  .boton-icono svg { width: 18px; height: 18px; }
+  .switch-pista { width: 50px; height: 28px; }
+  .switch-perilla { width: 20px; height: 20px; }
+  .switch.encendido .switch-perilla { transform: translateX(22px); }
+  .switch-icono { top: 6px; }
+  .switch-icono-apagado { left: 6px; }
+  .switch-icono-encendido { right: 6px; }
+  .switch-icono .ico { width: 13px; height: 13px; }
+  button.switch { padding: 2px; }
+
+  /* Indicadores: grilla compacta de 3 columnas, sin cortes */
+  .kpis {
+    display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+    overflow: visible; padding: 10px 12px 8px; scroll-snap-type: none;
+  }
+  .kpi { min-width: 0; grid-column: span 2; padding: 8px 10px; border-radius: 10px; }
+  .kpi:nth-child(n + 4) { grid-column: span 3; }
+  .kpi b, .kpi-monto { font-size: 17px !important; line-height: 1.2; }
+  .kpi > span { font-size: 11px; line-height: 1.25; display: block; }
+  .kpi > .kpi-label { display: flex; align-items: center; gap: 4px; }
+
+  /* Tablero / Grilla más bajo */
+  .barra-vista { padding: 0 12px 8px; }
+  .segmentado label { padding: 5px 12px; font-size: 13px; }
+
+  /* Filtros: búsqueda y, abajo, una fila de campos que se desliza (con borde que lo indica) */
+  .filtros { padding: 0 12px 8px; gap: 6px; }
+  .filtros-campos {
+    gap: 6px; margin: 0 -12px; padding: 0 12px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+  }
+  .filtros input.filtro-busqueda, .filtros select.filtro-campo { min-height: 40px; padding-top: 6px; padding-bottom: 6px; }
+  .filtros select.filtro-campo { max-width: 60vw; padding-left: 10px; }
+  .filtros-limpiar { min-height: 40px; padding: 6px 12px; margin-right: 20px; }
+
+  /* Etapas del tablero más bajas */
+  .embudo-tabs button { min-height: 44px; min-width: 88px; padding: 4px 6px; }
+  .embudo-tabs button span { font-size: 15px; }
+  .solapas { margin-bottom: 0; }
 }

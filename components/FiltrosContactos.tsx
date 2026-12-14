@@ -61,7 +61,7 @@ export default function FiltrosContactos({
           value={f.origen}
           onChange={(e) => set('origen', e.target.value)}
         >
-          <option value="">Origen: todos</option>
+          <option value="">Origen</option>
           {origenes.map((o) => (
             <option key={o} value={o}>
               {o}
@@ -78,7 +78,7 @@ export default function FiltrosContactos({
               value={f.temperatura}
               onChange={(e) => set('temperatura', e.target.value as Filtros['temperatura'])}
             >
-              <option value="">Temperatura: todas</option>
+              <option value="">Temperatura</option>
               <option value="caliente">Calientes</option>
               <option value="tibio">Tibios</option>
               <option value="frio">Fríos</option>
@@ -89,7 +89,7 @@ export default function FiltrosContactos({
               value={f.seguimiento}
               onChange={(e) => set('seguimiento', e.target.value as Filtros['seguimiento'])}
             >
-              <option value="">Seguimiento: todos</option>
+              <option value="">Seguimiento</option>
               <option value="vencidos">Vencidos</option>
               <option value="hoy">Para hoy</option>
               <option value="semana">Próximos 7 días</option>
@@ -106,7 +106,7 @@ export default function FiltrosContactos({
             value={f.asignado}
             onChange={(e) => set('asignado', e.target.value)}
           >
-            <option value="">Asignado: todos</option>
+            <option value="">Asignado</option>
             <option value="yo">Asignados a mí</option>
             <option value="sin">Sin asignar</option>
             {otros.map((m) => (
@@ -124,7 +124,7 @@ export default function FiltrosContactos({
             value={f.estado}
             onChange={(e) => set('estado', e.target.value as Filtros['estado'])}
           >
-            <option value="">Estado: todos</option>
+            <option value="">Estado</option>
             {ESTADOS.map((e) => (
               <option key={e} value={e}>
                 {e}

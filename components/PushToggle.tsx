@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { IconoCampana, IconoCampanaApagada, IconoCelular } from './Iconos';
 
@@ -77,13 +77,20 @@ export default function PushToggle() {
   if (estado === 'cargando' || estado === 'no-soportado') return null;
   if (estado === 'instalar')
     return (
-      <span className="hint" title="Compartir → Agregar a inicio">
-        <IconoCelular size={16} /> Instalá la app para recibir avisos
-      </span>
+      <AvisoInfo
+        icono={<IconoCelular />}
+        texto="Instalá la app para recibir avisos"
+        detalle="En iPhone: tocá Compartir y después Agregar a inicio. Abrí la app desde ese ícono y activá los avisos."
+      />
     );
-  if (estado === 'bloqueado') return <span className="hint">
-        <IconoCampanaApagada size={16} /> Avisos bloqueados en el navegador
-      </span>;
+  if (estado === 'bloqueado')
+    return (
+      <AvisoInfo
+        icono={<IconoCampanaApagada />}
+        texto="Avisos bloqueados"
+        detalle="El navegador tiene bloqueadas las notificaciones de este sitio. Se habilitan desde los ajustes del navegador."
+      />
+    );
   return estado === 'on' ? (
     <button className="sec boton-icono" onClick={desactivar} aria-label="Avisos activos: tocá para apagarlos">
       <IconoCampana />
@@ -94,5 +101,30 @@ export default function PushToggle() {
       <IconoCampana />
       <span className="boton-texto">Activar avisos</span>
     </button>
+  );
+}
+
+/** Aviso compacto: en la computadora muestra el texto; en el celular, solo el ícono y el detalle al tocarlo. */
+function AvisoInfo({ icono, texto, detalle }: { icono: ReactNode; texto: string; detalle: string }) {
+  const [abierto, setAbierto] = useState(false);
+  return (
+    <span className="aviso-info">
+      <button
+        type="button"
+        className="sec boton-icono aviso-info-boton"
+        aria-expanded={abierto}
+        aria-label={texto}
+        onClick={() => setAbierto((a) => !a)}
+      >
+        {icono}
+        <span className="boton-texto">{texto}</span>
+      </button>
+      {abierto && (
+        <span className="aviso-info-detalle" role="status">
+          <b>{texto}</b>
+          {detalle}
+        </span>
+      )}
+    </span>
   );
 }
