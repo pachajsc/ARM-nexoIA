@@ -139,9 +139,25 @@ export function armarItems(contactos: Contacto[], prospectos: Prospecto[]): Item
   return items;
 }
 
-/** Lo más reciente arriba; a igual fecha, por nombre. */
+/**
+ * Prospecto listo para escribirle: está en Por contactar, tiene el primer mensaje guardado
+ * y un teléfono. Se resalta en el tablero y va primero en su columna.
+ */
+export function listoParaEnviar(i: Item): boolean {
+  return (
+    i.tipo === 'prospecto' &&
+    i.lugar === 'Por contactar' &&
+    !!i.p.mensaje?.trim() &&
+    (i.p.telefono ?? '').replace(/\D/g, '').length >= 10
+  );
+}
+
+/** Primero los listos para enviar; después lo más reciente arriba; a igual fecha, por nombre. */
 export function ordenarItems(lista: Item[]): Item[] {
   return [...lista].sort((a, b) => {
+    const la = listoParaEnviar(a);
+    const lb = listoParaEnviar(b);
+    if (la !== lb) return la ? -1 : 1;
     if (a.fecha !== b.fecha) return b.fecha.localeCompare(a.fecha);
     return nombreItem(a).localeCompare(nombreItem(b), 'es');
   });

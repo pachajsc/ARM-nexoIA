@@ -2,12 +2,12 @@
 
 import { estadoSeguimiento } from '@/lib/contactos';
 import { diaMes, dinero, relativo } from '@/lib/format';
-import { destinosPara, nombreItem, telefonoItem, type Item, type Lugar } from '@/lib/embudo';
+import { destinosPara, listoParaEnviar, nombreItem, telefonoItem, type Item, type Lugar } from '@/lib/embudo';
 import { TEMP_LABEL } from '@/lib/types';
 import CopiarMensaje from './CopiarMensaje';
 import MenuMoverA from './MenuMoverA';
 import OrigenChip from './OrigenChip';
-import { IconoLlama, IconoReloj, IconoResponder } from './Iconos';
+import { IconoLlama, IconoMensaje, IconoReloj, IconoResponder } from './Iconos';
 
 export interface AccionesTarjeta {
   onAbrir: (i: Item) => void;
@@ -46,7 +46,8 @@ export default function TarjetaEmbudo({
 }: Props) {
   const nombre = nombreItem(i);
   const tel = telefonoItem(i);
-  const clases = ['card', 'card-embudo', nuevo && 'nuevo', arrastrando && 'fantasma', overlay && 'overlay']
+  const paraEnviar = listoParaEnviar(i);
+  const clases = ['card', 'card-embudo', paraEnviar && 'para-enviar', nuevo && 'nuevo', arrastrando && 'fantasma', overlay && 'overlay']
     .filter(Boolean)
     .join(' ');
 
@@ -85,11 +86,16 @@ export default function TarjetaEmbudo({
         className="card-main"
         {...activadorProps}
         aria-roledescription="tarjeta arrastrable"
-        aria-label={`${nombre}, ${i.lugar}${temp ? `, ${TEMP_LABEL[temp]}` : ''}.${sinFicha ? '' : ' Abrir ficha'}`}
+        aria-label={`${nombre}, ${i.lugar}${paraEnviar ? ', para enviar' : ''}${temp ? `, ${TEMP_LABEL[temp]}` : ''}.${sinFicha ? '' : ' Abrir ficha'}`}
         onClick={() => onAbrir(i)}
       >
         <span className="card-top">
           <span className="name">{nombre}</span>
+          {paraEnviar && (
+            <span className="pill para-enviar">
+              <IconoMensaje size={13} /> Para enviar
+            </span>
+          )}
           {temp && (
             <span className={`pill ${temp}`}>
               {temp === 'caliente' && <IconoLlama size={13} />}

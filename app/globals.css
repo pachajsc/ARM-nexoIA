@@ -877,3 +877,12 @@ input.filtro-busqueda {
   .embudo-tabs button span { font-size: 15px; }
   .solapas { margin-bottom: 0; }
 }
+
+/* Prospectos listos para enviar: mensaje guardado y teléfono. Se apaga al tocar "Ya le escribí". */
+.pill.para-enviar { --tono: var(--acc-fuerte); }
+.card.para-enviar {
+  border-color: color-mix(in srgb, var(--acc) 55%, transparent);
+  border-left: 4px solid var(--acc);
+  background: color-mix(in srgb, var(--acc) 7%, var(--card));
+}
+.card.para-enviar:hover { border-left-color: var(--acc); }
