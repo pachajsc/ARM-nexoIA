@@ -39,7 +39,15 @@ function numeroWa(telefono: string): string {
  * Primer mensaje del prospecto: se puede copiar o abrir WhatsApp con el mensaje ya escrito
  * (wa.me/{número}?text=…). El envío lo hace la persona desde su WhatsApp.
  */
-export default function CopiarMensaje({ texto, telefono }: { texto: string; telefono?: string }) {
+export default function CopiarMensaje({
+  texto,
+  telefono,
+  titulo = 'Primer mensaje',
+}: {
+  texto: string;
+  telefono?: string;
+  titulo?: string;
+}) {
   const wa = telefono ? numeroWa(telefono) : '';
   const hrefWa = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(texto)}` : null;
   const [abierto, setAbierto] = useState(false);
@@ -59,7 +67,7 @@ export default function CopiarMensaje({ texto, telefono }: { texto: string; tele
 
   return (
     <div className="card-mensaje">
-      <span className="card-mensaje-titulo">Primer mensaje</span>
+      <span className="card-mensaje-titulo">{titulo}</span>
       <button
         type="button"
         className={`card-mensaje-texto${abierto ? ' abierto' : ''}`}

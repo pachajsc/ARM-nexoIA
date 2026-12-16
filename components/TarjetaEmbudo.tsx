@@ -3,6 +3,7 @@
 import { estadoSeguimiento } from '@/lib/contactos';
 import { diaMes, dinero, relativo } from '@/lib/format';
 import { destinosPara, nombreItem, telefonoItem, type Item, type Lugar } from '@/lib/embudo';
+import { claseOferta, ofertaCorta } from '@/lib/prospectos';
 import { TEMP_LABEL } from '@/lib/types';
 import CopiarMensaje from './CopiarMensaje';
 import MenuMoverA from './MenuMoverA';
@@ -70,7 +71,18 @@ export default function TarjetaEmbudo({
 
   const reaparecio = i.tipo === 'lead' && i.c.seguimiento === 'reaparecio';
   const sinFicha = i.tipo === 'prospecto' && i.p.contacto_id == null;
-  const mensaje = i.tipo === 'prospecto' && i.lugar === 'Por contactar' ? i.p.mensaje?.trim() : null;
+  // Por contactar: el primer mensaje (o, si no hay, el de la oferta). Ya contactados: el mensaje de la oferta, para seguir.
+  const porContactar = i.tipo === 'prospecto' && i.lugar === 'Por contactar';
+  const mensaje =
+    i.tipo !== 'prospecto'
+      ? null
+      : porContactar
+        ? i.p.mensaje?.trim() || i.p.mensaje_oferta?.trim() || null
+        : i.p.mensaje_oferta?.trim() || null;
+  const tituloMensaje =
+    porContactar && i.tipo === 'prospecto' && i.p.mensaje?.trim() ? 'Primer mensaje' : 'Mensaje según lo que le falta';
+  const oferta = i.tipo === 'prospecto' ? i.p.oferta : null;
+  const ofertaTxt = ofertaCorta(oferta);
   const temp = i.tipo === 'lead' && i.lugar !== 'Descartado' ? i.c.temperatura : null;
   const seg = i.tipo === 'lead' && i.lugar !== 'Descartado' && i.lugar !== 'Cliente' ? estadoSeguimiento(i.c.seguimiento_at, ahora) : null;
   const valor = i.tipo === 'lead' && i.c.valor != null ? dinero(i.c.valor, i.c.moneda) : null;
@@ -107,16 +119,21 @@ export default function TarjetaEmbudo({
             {valor && <span className="pill valor">{valor}</span>}
           </span>
         )}
-        {(origen || tieneWeb || cuando) && (
+        {(origen || tieneWeb || ofertaTxt || cuando) && (
           <span className="card-pie">
             <OrigenChip origen={origen} />
             {tieneWeb && <span className="chip">Tiene web</span>}
+            {ofertaTxt && (
+              <span className={`chip oferta ${claseOferta(oferta)}`} title={oferta ?? undefined}>
+                {ofertaTxt}
+              </span>
+            )}
             {cuando && <span className="cuando">{cuando}</span>}
           </span>
         )}
       </button>
 
-      {!overlay && mensaje && <CopiarMensaje texto={mensaje} telefono={tel} />}
+      {!overlay && mensaje && <CopiarMensaje texto={mensaje} telefono={tel} titulo={tituloMensaje} />}
 
       {!overlay && i.tipo === 'prospecto' && ((tel && !mensaje) || i.lugar === 'Por contactar' || sinFicha) && (
         <div className="card-acciones">

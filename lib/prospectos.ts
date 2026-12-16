@@ -20,7 +20,7 @@ export function filtrarProspectos(lista: Prospecto[], busqueda: string): Prospec
   const q = busqueda.trim().toLowerCase();
   if (!q) return lista;
   return lista.filter((p) =>
-    [p.nombre, p.telefono, p.rubro, p.zona, p.tanda].join(' ').toLowerCase().includes(q),
+    [p.nombre, p.telefono, p.rubro, p.zona, p.tanda, p.oferta].join(' ').toLowerCase().includes(q),
   );
 }
 
@@ -71,3 +71,21 @@ export function claseOrigen(origen: string | null | undefined): string {
   return ['maps', 'instagram', 'web', 'referido', 'video', 'agencia', 'whatsapp'].includes(corto) ? `o-${corto}` : '';
 }
 
+
+// ---------- Oferta ----------
+
+/** Texto corto de la oferta para la tarjeta ("Descartar: cadena grande" → "Descartar"). */
+export function ofertaCorta(oferta: string | null | undefined): string | null {
+  const o = oferta?.trim();
+  if (!o) return null;
+  return o.split(':')[0].replace(/\s*\(.*\)\s*$/, '').trim() || o;
+}
+
+/** Clase de color: descartar en gris, revisar en amarillo, el resto en el color de acento. */
+export function claseOferta(oferta: string | null | undefined): string {
+  const o = oferta?.trim().toLowerCase() ?? '';
+  if (!o) return '';
+  if (o.startsWith('descartar')) return 'descartar';
+  if (o.startsWith('verificar') || o.startsWith('recalificar') || o.includes('verificar')) return 'revisar';
+  return 'ofrecer';
+}

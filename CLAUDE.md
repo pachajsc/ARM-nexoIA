@@ -37,6 +37,7 @@ Esquema en `crm_nexoia.sql`. Tablas en `public`:
   estado 'Pendiente','Enviado','Tiene web','Respondió','Cliente','Descartado'; `tel_clave` = últimos 10 dígitos
   del teléfono para cruzar con `contactos`; `contacto_id` = lead vinculado; `origen` (por defecto 'Google Maps').
   `registrar_origen` (service_role, la llama el bot) vincula el prospecto y completa `contactos.origen`.
+  `oferta` y `mensaje_oferta` (005): qué ofrecerle según lo que le falta y el mensaje para eso.
   `prospecto_a_lead(p_prospecto)` (004, miembros) crea o vincula el lead desde el panel. Está en Realtime.
 - `origenes_link` (003): códigos como "(ig)" en el texto precargado de los links → origen del lead.
 - RPC `miembros_de(p_negocio)`: user_id, email y rol del equipo (para "Asignado a").

@@ -261,6 +261,9 @@ a.boton:hover { opacity: .9; }
   display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 500;
   padding: 2px 8px; border-radius: 99px; background: var(--sec); color: var(--mut); white-space: nowrap;
 }
+.chip.oferta.ofrecer { background: color-mix(in srgb, var(--acc) 14%, transparent); color: var(--acc-fuerte); }
+.chip.oferta.revisar { background: #f7b73126; color: var(--warm); }
+.chip.oferta.descartar { text-decoration: line-through; }
 .chip.seg.vencido { background: #f14d4c26; color: var(--hot); }
 .chip.seg.hoy { background: #f7b73126; color: var(--warm); }
 /* Seguimiento automático de n8n: pendiente queda gris (el .chip base); reapareció se destaca. */
