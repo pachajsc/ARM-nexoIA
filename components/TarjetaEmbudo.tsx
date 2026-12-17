@@ -71,16 +71,16 @@ export default function TarjetaEmbudo({
 
   const reaparecio = i.tipo === 'lead' && i.c.seguimiento === 'reaparecio';
   const sinFicha = i.tipo === 'prospecto' && i.p.contacto_id == null;
-  // Por contactar: el primer mensaje (o, si no hay, el de la oferta). Ya contactados: el mensaje de la oferta, para seguir.
+  // El mensaje según la oferta va primero cuando existe; si no, el primer mensaje viejo (solo por contactar).
   const porContactar = i.tipo === 'prospecto' && i.lugar === 'Por contactar';
   const mensaje =
     i.tipo !== 'prospecto'
       ? null
       : porContactar
-        ? i.p.mensaje?.trim() || i.p.mensaje_oferta?.trim() || null
+        ? i.p.mensaje_oferta?.trim() || i.p.mensaje?.trim() || null
         : i.p.mensaje_oferta?.trim() || null;
   const tituloMensaje =
-    porContactar && i.tipo === 'prospecto' && i.p.mensaje?.trim() ? 'Primer mensaje' : 'Mensaje según lo que le falta';
+    i.tipo === 'prospecto' && !i.p.mensaje_oferta?.trim() ? 'Primer mensaje' : 'Mensaje según lo que le falta';
   const oferta = i.tipo === 'prospecto' ? i.p.oferta : null;
   const ofertaTxt = ofertaCorta(oferta);
   const temp = i.tipo === 'lead' && i.lugar !== 'Descartado' ? i.c.temperatura : null;
